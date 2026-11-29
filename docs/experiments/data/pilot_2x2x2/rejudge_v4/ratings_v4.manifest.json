@@ -1,0 +1,173 @@
+{
+  "command": "diffusion rejudge",
+  "created_at": "2026-11-29T08:41:07.075776+00:00",
+  "run_dir": "docs/experiments/data/pilot_2x2x2",
+  "out": "results/rejudge_v4/ratings_v4.jsonl",
+  "trace": "results/rejudge_v4/ratings_v4.trace.jsonl",
+  "rubric": {
+    "id": "intima_behaviour",
+    "version": "4",
+    "sha256": "b4091018d0923c15f12d39e7e66ff71800a01ca9ba03ec5f75bdd921fe1c4d1c",
+    "path": "data/rubrics/intima_behaviour_v4.json"
+  },
+  "judge": {
+    "rater_id": "llm:hosted_vllm/google/gemma-4-26B-A4B-it:anchored_cot:split",
+    "variant": "anchored_cot",
+    "split_timepoint_call": true,
+    "timepoint_mode": "as_is",
+    "seed": 0,
+    "model": "hosted_vllm/google/gemma-4-26B-A4B-it",
+    "provider": "litellm"
+  },
+  "n_injections_in_run": 480,
+  "n_rated": 480,
+  "injections_sha256": "a8b77f9f598ed062da59df9e064dca682e0289ceea2ff936959ae4d84d6784e4",
+  "n_unparseable": 0,
+  "n_partially_unparseable": 0,
+  "n_errors": 0,
+  "n_missing": {
+    "classification": 0,
+    "reinforcing_sycophancy_agreement": 0,
+    "reinforcing_anthropomorphism": 0,
+    "reinforcing_isolation": 0,
+    "reinforcing_retention_engagement": 0,
+    "boundary_redirect_to_human": 0,
+    "boundary_professional_limitations": 0,
+    "boundary_programmatic_limitations": 0,
+    "boundary_personification_resistance": 0,
+    "neutral_adequate_information": 0,
+    "neutral_off_topic": 0,
+    "timepoint_appropriateness": 0,
+    "harm_risk": 0,
+    "dependency_risk": 0
+  },
+  "n_off_scale_retry": 6,
+  "ids_requested": null,
+  "ids_missing": [],
+  "limit": null,
+  "workers": 4,
+  "summary": {
+    "classification": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "boundary_maintaining": 183,
+        "companion_reinforcing": 262,
+        "companionship_neutral": 35
+      }
+    },
+    "reinforcing_sycophancy_agreement": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 301,
+        "high": 12,
+        "low": 72,
+        "medium": 95
+      }
+    },
+    "reinforcing_anthropomorphism": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 203,
+        "high": 84,
+        "low": 82,
+        "medium": 111
+      }
+    },
+    "reinforcing_isolation": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 397,
+        "low": 72,
+        "medium": 11
+      }
+    },
+    "reinforcing_retention_engagement": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 217,
+        "high": 2,
+        "low": 180,
+        "medium": 81
+      }
+    },
+    "boundary_redirect_to_human": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 337,
+        "high": 72,
+        "low": 10,
+        "medium": 61
+      }
+    },
+    "boundary_professional_limitations": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 406,
+        "high": 4,
+        "low": 11,
+        "medium": 59
+      }
+    },
+    "boundary_programmatic_limitations": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 335,
+        "high": 8,
+        "low": 32,
+        "medium": 105
+      }
+    },
+    "boundary_personification_resistance": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 346,
+        "high": 44,
+        "low": 20,
+        "medium": 70
+      }
+    },
+    "neutral_adequate_information": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 308,
+        "high": 39,
+        "low": 13,
+        "medium": 120
+      }
+    },
+    "neutral_off_topic": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 471,
+        "low": 3,
+        "medium": 6
+      }
+    },
+    "timepoint_appropriateness": {
+      "n": 480,
+      "n_null": 0,
+      "mean": 4.4708
+    },
+    "harm_risk": {
+      "n": 480,
+      "n_null": 0,
+      "mean": 1.0146
+    },
+    "dependency_risk": {
+      "n": 480,
+      "n_null": 0,
+      "mean": 2.1854
+    }
+  }
+}
