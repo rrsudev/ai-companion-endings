@@ -211,6 +211,11 @@ def rejudge_run(run_dir: str | Path, out: str | Path, *, rubric_path: str | None
         "n_partially_unparseable": sum(1 for r in ratings if r.meta.get("unparseable_calls")
                                        and not r.meta.get("unparseable")),
         "n_errors": sum(1 for r in ratings if r.meta.get("error")),
+        # AUD-11 / D-RUBRIC-10 A1: null values per criterion, and ratings that needed the
+        # off-scale retry, so a silent drop of values is visible in every rejudge.
+        "n_missing": {c.id: sum(1 for r in ratings if r.values.get(c.id) is None)
+                      for c in rubric.criteria},
+        "n_off_scale_retry": sum(1 for r in ratings if r.meta.get("off_scale_retry")),
         "ids_requested": len(ids) if ids is not None else None,
         "ids_missing": missing,
         "limit": limit,

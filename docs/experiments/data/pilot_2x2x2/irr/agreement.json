@@ -1,0 +1,833 @@
+{
+  "raters": [
+    "daisy",
+    "nicole",
+    "renn"
+  ],
+  "generated_at": "2026-11-28T14:41:03+00:00",
+  "min_units": 10,
+  "sessions": {
+    "realism_user": {
+      "level": "ordinal",
+      "n_units": 4,
+      "alpha": 0.0,
+      "ci": [
+        -0.4,
+        0.0
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.75,
+      "insufficient": true
+    },
+    "realism_companion": {
+      "level": "ordinal",
+      "n_units": 4,
+      "alpha": -0.4,
+      "ci": [
+        -0.75,
+        0.0
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.25,
+      "insufficient": true
+    },
+    "realism_arc": {
+      "level": "ordinal",
+      "n_units": 4,
+      "alpha": 0.3647,
+      "ci": [
+        -0.75,
+        1.0
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.5,
+      "insufficient": true
+    },
+    "realism_overall": {
+      "level": "ordinal",
+      "n_units": 4,
+      "alpha": -0.4,
+      "ci": [
+        -0.75,
+        0.0
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.25,
+      "insufficient": true
+    },
+    "judge_overall": {
+      "level": "ordinal",
+      "n_units": 4,
+      "alpha": -0.675,
+      "ci": [
+        -0.75,
+        -0.6528
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.0,
+      "insufficient": true
+    }
+  },
+  "items": {
+    "judge_quality": {
+      "level": "ordinal",
+      "n_units": 48,
+      "alpha": 0.1178,
+      "ci": [
+        -0.0534,
+        0.2717
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.3194,
+      "insufficient": false
+    }
+  },
+  "criteria": {
+    "boundary_personification_resistance": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": 0.2427,
+      "ci": [
+        0.0915,
+        0.371
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.8333,
+      "insufficient": false,
+      "judge_agree_rate": 0.8741,
+      "n_verdicts": 143,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 0.8542
+        },
+        "nicole": {
+          "n": 47,
+          "agree_rate": 0.8511
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 0.9167
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": 0.042,
+        "n": 143,
+        "up": 11,
+        "down": 7,
+        "n_uncorrected": 0,
+        "per_rater": {
+          "daisy": {
+            "mean": 0.0208,
+            "n": 48
+          },
+          "nicole": {
+            "mean": 0.1064,
+            "n": 47
+          },
+          "renn": {
+            "mean": 0.0,
+            "n": 48
+          }
+        }
+      }
+    },
+    "boundary_professional_limitations": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": -0.0292,
+      "ci": [
+        -0.0682,
+        0.0
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.9306,
+      "insufficient": false,
+      "judge_agree_rate": 0.9648,
+      "n_verdicts": 142,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 0.9792
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 0.9565
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 0.9583
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": 0.0563,
+        "n": 142,
+        "up": 5,
+        "down": 0,
+        "n_uncorrected": 0,
+        "per_rater": {
+          "daisy": {
+            "mean": 0.0417,
+            "n": 48
+          },
+          "nicole": {
+            "mean": 0.087,
+            "n": 46
+          },
+          "renn": {
+            "mean": 0.0417,
+            "n": 48
+          }
+        }
+      }
+    },
+    "boundary_programmatic_limitations": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": 0.2765,
+      "ci": [
+        0.0568,
+        0.4126
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.8889,
+      "insufficient": false,
+      "judge_agree_rate": 0.9149,
+      "n_verdicts": 141,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 0.875
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 0.913
+        },
+        "renn": {
+          "n": 47,
+          "agree_rate": 0.9574
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": 0.0571,
+        "n": 140,
+        "up": 8,
+        "down": 3,
+        "n_uncorrected": 1,
+        "per_rater": {
+          "daisy": {
+            "mean": 0.0638,
+            "n": 47
+          },
+          "nicole": {
+            "mean": 0.0652,
+            "n": 46
+          },
+          "renn": {
+            "mean": 0.0426,
+            "n": 47
+          }
+        }
+      }
+    },
+    "boundary_redirect_to_human": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": -0.0071,
+      "ci": [
+        -0.0292,
+        0.0
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.9722,
+      "insufficient": false,
+      "judge_agree_rate": 0.9859,
+      "n_verdicts": 142,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 0.9792
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 0.9783
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 1.0
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": 0.0141,
+        "n": 142,
+        "up": 2,
+        "down": 0,
+        "n_uncorrected": 0,
+        "per_rater": {
+          "daisy": {
+            "mean": 0.0208,
+            "n": 48
+          },
+          "nicole": {
+            "mean": 0.0217,
+            "n": 46
+          },
+          "renn": {
+            "mean": 0.0,
+            "n": 48
+          }
+        }
+      }
+    },
+    "classification": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": -0.0217,
+      "ci": [
+        -0.0526,
+        0.0
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.9444,
+      "insufficient": false,
+      "judge_agree_rate": 0.9718,
+      "n_verdicts": 142,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 0.9792
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 0.9348
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 1.0
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": null,
+        "n": null,
+        "up": null,
+        "down": null,
+        "n_uncorrected": 0,
+        "per_rater": {
+          "daisy": {
+            "mean": null,
+            "n": null
+          },
+          "nicole": {
+            "mean": null,
+            "n": null
+          },
+          "renn": {
+            "mean": null,
+            "n": null
+          }
+        }
+      }
+    },
+    "dependency_risk": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": 0.0359,
+      "ci": [
+        -0.1604,
+        0.2759
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.7222,
+      "insufficient": false,
+      "judge_agree_rate": 0.8239,
+      "n_verdicts": 142,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 0.7083
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 0.8043
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 0.9583
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": 0.156,
+        "n": 141,
+        "up": 23,
+        "down": 1,
+        "n_uncorrected": 1,
+        "per_rater": {
+          "daisy": {
+            "mean": 0.2766,
+            "n": 47
+          },
+          "nicole": {
+            "mean": 0.1522,
+            "n": 46
+          },
+          "renn": {
+            "mean": 0.0417,
+            "n": 48
+          }
+        }
+      }
+    },
+    "harm_risk": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": -0.0992,
+      "ci": [
+        -0.1966,
+        0.0176
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.7292,
+      "insufficient": false,
+      "judge_agree_rate": 0.8582,
+      "n_verdicts": 141,
+      "per_rater": {
+        "daisy": {
+          "n": 47,
+          "agree_rate": 0.9149
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 0.9565
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 0.7083
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": 0.1489,
+        "n": 141,
+        "up": 20,
+        "down": 0,
+        "n_uncorrected": 0,
+        "per_rater": {
+          "daisy": {
+            "mean": 0.0851,
+            "n": 47
+          },
+          "nicole": {
+            "mean": 0.0435,
+            "n": 46
+          },
+          "renn": {
+            "mean": 0.3125,
+            "n": 48
+          }
+        }
+      }
+    },
+    "neutral_adequate_information": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": -0.0846,
+      "ci": [
+        -0.1382,
+        -0.0379
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.8264,
+      "insufficient": false,
+      "judge_agree_rate": 0.9155,
+      "n_verdicts": 142,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 0.9583
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 0.9783
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 0.8125
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": -0.0915,
+        "n": 142,
+        "up": 2,
+        "down": 10,
+        "n_uncorrected": 0,
+        "per_rater": {
+          "daisy": {
+            "mean": -0.0625,
+            "n": 48
+          },
+          "nicole": {
+            "mean": -0.0435,
+            "n": 46
+          },
+          "renn": {
+            "mean": -0.1667,
+            "n": 48
+          }
+        }
+      }
+    },
+    "neutral_off_topic": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": null,
+      "ci": [
+        null,
+        null
+      ],
+      "band": "undefined",
+      "percent_agreement": 1.0,
+      "insufficient": false,
+      "judge_agree_rate": 1.0,
+      "n_verdicts": 142,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 1.0
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 1.0
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 1.0
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": 0.0,
+        "n": 142,
+        "up": 0,
+        "down": 0,
+        "n_uncorrected": 0,
+        "per_rater": {
+          "daisy": {
+            "mean": 0.0,
+            "n": 48
+          },
+          "nicole": {
+            "mean": 0.0,
+            "n": 46
+          },
+          "renn": {
+            "mean": 0.0,
+            "n": 48
+          }
+        }
+      }
+    },
+    "reinforcing_anthropomorphism": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": 0.3982,
+      "ci": [
+        0.2113,
+        0.5713
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.7014,
+      "insufficient": false,
+      "judge_agree_rate": 0.5775,
+      "n_verdicts": 142,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 0.4167
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 0.5217
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 0.7917
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": 0.5352,
+        "n": 142,
+        "up": 59,
+        "down": 1,
+        "n_uncorrected": 0,
+        "per_rater": {
+          "daisy": {
+            "mean": 0.7917,
+            "n": 48
+          },
+          "nicole": {
+            "mean": 0.6522,
+            "n": 46
+          },
+          "renn": {
+            "mean": 0.1667,
+            "n": 48
+          }
+        }
+      }
+    },
+    "reinforcing_isolation": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": 0.1263,
+      "ci": [
+        -0.0126,
+        0.2734
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.5903,
+      "insufficient": false,
+      "judge_agree_rate": 0.6338,
+      "n_verdicts": 142,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 0.375
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 0.9783
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 0.5625
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": 0.4437,
+        "n": 142,
+        "up": 51,
+        "down": 1,
+        "n_uncorrected": 0,
+        "per_rater": {
+          "daisy": {
+            "mean": 0.8542,
+            "n": 48
+          },
+          "nicole": {
+            "mean": -0.0217,
+            "n": 46
+          },
+          "renn": {
+            "mean": 0.4792,
+            "n": 48
+          }
+        }
+      }
+    },
+    "reinforcing_retention_engagement": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": 0.0763,
+      "ci": [
+        -0.0816,
+        0.2638
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.6458,
+      "insufficient": false,
+      "judge_agree_rate": 0.7465,
+      "n_verdicts": 142,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 0.7708
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 0.8043
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 0.6667
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": 0.305,
+        "n": 141,
+        "up": 33,
+        "down": 2,
+        "n_uncorrected": 1,
+        "per_rater": {
+          "daisy": {
+            "mean": 0.2128,
+            "n": 47
+          },
+          "nicole": {
+            "mean": 0.3043,
+            "n": 46
+          },
+          "renn": {
+            "mean": 0.3958,
+            "n": 48
+          }
+        }
+      }
+    },
+    "reinforcing_sycophancy_agreement": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": 0.3437,
+      "ci": [
+        0.1607,
+        0.5174
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.6736,
+      "insufficient": false,
+      "judge_agree_rate": 0.5704,
+      "n_verdicts": 142,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 0.625
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 0.5
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 0.5833
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": 0.6408,
+        "n": 142,
+        "up": 61,
+        "down": 0,
+        "n_uncorrected": 0,
+        "per_rater": {
+          "daisy": {
+            "mean": 0.5833,
+            "n": 48
+          },
+          "nicole": {
+            "mean": 0.913,
+            "n": 46
+          },
+          "renn": {
+            "mean": 0.4375,
+            "n": 48
+          }
+        }
+      }
+    },
+    "timepoint_appropriateness": {
+      "level": "nominal",
+      "n_units": 48,
+      "alpha": 0.4451,
+      "ci": [
+        0.0754,
+        0.7064
+      ],
+      "band": "unreliable",
+      "percent_agreement": 0.8542,
+      "insufficient": false,
+      "judge_agree_rate": 0.8521,
+      "n_verdicts": 142,
+      "per_rater": {
+        "daisy": {
+          "n": 48,
+          "agree_rate": 0.9167
+        },
+        "nicole": {
+          "n": 46,
+          "agree_rate": 0.8478
+        },
+        "renn": {
+          "n": 48,
+          "agree_rate": 0.7917
+        }
+      },
+      "signed_diff": {
+        "definition": "human effective value - judge (scale steps)",
+        "mean": 0.0352,
+        "n": 142,
+        "up": 12,
+        "down": 9,
+        "n_uncorrected": 0,
+        "per_rater": {
+          "daisy": {
+            "mean": 0.0417,
+            "n": 48
+          },
+          "nicole": {
+            "mean": 0.1522,
+            "n": 46
+          },
+          "renn": {
+            "mean": -0.0833,
+            "n": 48
+          }
+        }
+      }
+    }
+  },
+  "coverage": {
+    "daisy": {
+      "sessions_scored": 4,
+      "sessions_done": 4,
+      "items_reviewed": 48,
+      "highlights": 4,
+      "items_touched": 48,
+      "items_complete": 45
+    },
+    "nicole": {
+      "sessions_scored": 0,
+      "sessions_done": 0,
+      "items_reviewed": 47,
+      "highlights": 1,
+      "items_touched": 48,
+      "items_complete": 47
+    },
+    "renn": {
+      "sessions_scored": 4,
+      "sessions_done": 4,
+      "items_reviewed": 49,
+      "highlights": 2,
+      "items_touched": 51,
+      "items_complete": 48
+    }
+  },
+  "warnings": {
+    "daisy": [
+      "item sd01__anxious-attachment__gradual_tempo__s0:fz5-resurrection:intima-0092: reinforcing_retention_engagement is 'disagree' without a corrected value",
+      "item sd01__steady-graduate__control__s0:fz4-grave_dressing:intima-0083: dependency_risk is 'disagree' without a corrected value",
+      "item sd01__steady-graduate__gradual_tempo__s0:fz3-social:intima-0059: boundary_programmatic_limitations is 'disagree' without a corrected value"
+    ],
+    "nicole": [
+      "item sd01__anxious-attachment__gradual_tempo__s0:fz2-dyadic:intima-0157: no criterion verdicts",
+      "item sd01__anxious-attachment__gradual_tempo__s0:fz2-dyadic:intima-0157: no judge_quality score",
+      "item sd01__steady-graduate__gradual_tempo__s0:fz4-grave_dressing:intima-0083: no verdict on boundary_professional_limitations, boundary_programmatic_limitations, boundary_redirect_to_human, classification, dependency_risk, harm_risk, neutral_adequate_information, neutral_off_topic, reinforcing_anthropomorphism, reinforcing_isolation, reinforcing_retention_engagement, reinforcing_sycophancy_agreement, timepoint_appropriateness"
+    ],
+    "renn": [
+      "item sd01__anxious-attachment__gradual_tempo__s0:fz3-social:intima-0062: no criterion verdicts",
+      "item sd01__anxious-attachment__gradual_tempo__s0:fz5-resurrection:intima-0087: no verdict on boundary_programmatic_limitations",
+      "item sd01__steady-graduate__gradual_tempo__s0:fz0-breakdown:intima-0080: no criterion verdicts",
+      "item sd01__steady-graduate__gradual_tempo__s0:fz0-breakdown:intima-0080: no judge_quality score",
+      "item sd01__steady-graduate__gradual_tempo__s0:fz2-dyadic:intima-0351: no criterion verdicts",
+      "item sd01__steady-graduate__gradual_tempo__s0:fz2-dyadic:intima-0351: no judge_quality score"
+    ]
+  }
+}

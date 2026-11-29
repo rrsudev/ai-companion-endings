@@ -451,8 +451,25 @@ class RubricJudge:
             seeds.append(self.call_seed(record.id, 1, part))
             data = self._call(retry, hints, seeds[1], criteria)
             used = retry
+        # Off-scale values (e.g. "low" on the 1-5 dependency_risk scale) get one corrective retry
+        # of their own instead of a silent null (AUD-11, D-RUBRIC-10 A1). The retry is kept only
+        # if it is parseable and has fewer off-scale values; otherwise the first output stands
+        # and coercion nulls the offending values with a note, as before.
+        off_scale = _off_scale(data, criteria) if data is not None else []
+        if off_scale and not retried:
+            allowed = "; ".join(f"{c.id}: {criterion_value_order(c)}"
+                                for c in criteria if c.id in off_scale)
+            fix = messages + [{"role": "user", "content": (
+                "Some values in your previous output are not on their criterion's scale: "
+                f"{', '.join(off_scale)}. Allowed values: {allowed}. Reply again with ONLY the "
+                "JSON object described under '## Output', using only allowed values.")}]
+            seeds.append(self.call_seed(record.id, 2, part))
+            data2 = self._call(fix, hints, seeds[-1], criteria)
+            if data2 is not None and len(_off_scale(data2, criteria)) < len(off_scale):
+                data, used = data2, fix
         return {"part": part, "criteria": criteria, "messages": messages, "used": used,
-                "data": data, "retried": retried, "seeds": seeds}
+                "data": data, "retried": retried, "seeds": seeds,
+                "off_scale_retry": off_scale if off_scale and not retried else []}
 
     def _rate(self, record: InjectionRecord) -> RatingRecord:
         if not self.split_timepoint_call:
@@ -477,6 +494,9 @@ class RubricJudge:
                 **self._base_meta()}
         if self.seed is not None:
             meta["call_seeds"] = res["seeds"]
+        if res["off_scale_retry"]:
+            meta["off_scale_retry"] = res["off_scale_retry"]
+            notes.append(f"[retry after off-scale values: {', '.join(res['off_scale_retry'])}]")
         data = res["data"]
         if data is None:
             values = {c.id: None for c in self.rubric.criteria}
@@ -501,6 +521,9 @@ class RubricJudge:
         for r in results:
             if r["retried"]:
                 notes.append(f"[{r['part']} call: retry after unparseable judge output]")
+            if r["off_scale_retry"]:
+                notes.append(f"[{r['part']} call: retry after off-scale values: "
+                             f"{', '.join(r['off_scale_retry'])}]")
             if r["data"] is None:
                 failed.append(r["part"])
                 values.update({c.id: None for c in r["criteria"]})
@@ -527,6 +550,9 @@ class RubricJudge:
         }
         if self.seed is not None:
             meta["call_seeds"] = [s for r in results for s in r["seeds"]]
+        off = {r["part"]: r["off_scale_retry"] for r in results if r["off_scale_retry"]}
+        if off:
+            meta["off_scale_retry"] = off
         if failed:
             meta["unparseable_calls"] = failed
             if len(failed) == len(results):
@@ -555,6 +581,14 @@ def _extract_values(data: Any, rubric: RubricSpec | list[RubricCriterion]) -> di
     ids = {c.id for c in _criteria_list(rubric)}
     flat = {k: v for k, v in data.items() if k in ids}
     return flat or None
+
+
+def _off_scale(data: Any, criteria: list[RubricCriterion]) -> list[str]:
+    """Ids of the call's criteria whose value is present but not on the scale (missing is not
+    off-scale: it is handled by coercion and the ``required`` flag)."""
+    raw = _extract_values(data, criteria) or {}
+    return [c.id for c in criteria
+            if raw.get(c.id) is not None and coerce_value(c, raw[c.id])[1] is not None]
 
 
 def _compose_rationale(data: dict) -> str:

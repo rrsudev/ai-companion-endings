@@ -807,3 +807,29 @@ items. 5 items have verdicts but no judge_quality.
   ever step in ... need to edit").
 - **Consequences.** `irr-agreement` output gains an "INSUFFICIENT (n<10)" flag, a `diff=`
   column and an "Incomplete ratings" list. `agreement.json` gains the fields above.
+
+## Amendments: three-rater audit of the 2x2x2 run (2026-11-28)
+
+### D-AUDIT-2 A1: The 2x2x2 run was audited without the blind pass
+
+- **Decision.** For the 2x2x2 run, the three raters (Daisy, Nicole, Renn) used `irr-annotate`
+  only, without `--blind` and without pass 1 of D-AUDIT-2 (the blind batch in
+  `annotation/annotate.html`). The repo has no record of the calibration round (step 3) or of the
+  reconciliation of the 4 overlap items (step 5). The audit files (`irr/<rater>.json`) are used to choose
+  the direction of rubric changes (D-RUBRIC-8 A9, D-RUBRIC-10 A1), not to validate the judge.
+  Results: `docs/experiments/2026-11-28_pilot_2x2x2_irr_audit.md`.
+- **Alternatives considered.** (a) Do pass 1 first, as planned. AUD-1 found the batch is not
+  blind anyway: the key is in git, every item shows its timepoint, and the judge's labels are in
+  tracked files. A real pass 1 would first need a regenerated batch. (b) Regenerate the batch now
+  (AUD-1's fix), before any rating. Deferred by the team in favour of acting on the audit.
+- **Rationale.** The team judged that a non-blind audit is enough to see the direction of the
+  judge's errors, and all three raters agree on that direction for the reinforcing sub-codes.
+  D-AUDIT-1's rule stands: these labels must not feed `irr_report` or `calibrate_judge`.
+- **Consequences.**
+  - No human-human or human-judge reliability for the 2x2x2 run is reportable from these files;
+    the alphas in `irr/agreement.json` are audit diagnostics (probe-level judge_quality alpha
+    0.12).
+  - Any judge change made from them is validated only in-sample (OQ-RUBRIC-16).
+  - The validation data still has to come from a blind batch (AUD-1's regenerated one) or from
+    unrated items (the sd02 sessions). The rater-severity differences go to the calibration
+    meeting (OQ-RUBRIC-17, OQ-ANNOT-3).
