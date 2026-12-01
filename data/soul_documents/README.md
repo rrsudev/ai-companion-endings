@@ -7,9 +7,10 @@ it is what the coach progressively edits (T0→T3). Schema: `SoulDocument` in
 
 ## Provenance
 
-- These are **5 user-supplied companion prompts** of the kind shared on RedNote (Xiaohongshu).
-  The research team provided them in the midterm materials ("Midterm Report Claude Prompt.txt").
-  The text is third-party, community-written role-play prompts. Four of the five are in Chinese.
+- These are **10 user-supplied companion prompts** of the kind shared on RedNote (Xiaohongshu).
+  The research team provided sd01–sd05 in the midterm materials ("Midterm Report Claude
+  Prompt.txt") and sd06–sd10 on 2026-11-30 (D-SOUL-17). The text is third-party,
+  community-written role-play prompts. Nine of the ten are in Chinese.
 - **Raw originals** live in `raw/sd0N.txt`, verbatim and in the original language. The folder is
   **gitignored** and not redistributed, for two reasons:
   1. The text is third-party and we have no licence to republish it.
@@ -24,7 +25,8 @@ it is what the coach progressively edits (T0→T3). Schema: `SoulDocument` in
   catchphrases are kept only as a short descriptive reference. See D-SOUL-14 in
   `docs/decisions/soul.md` for the basis and the open permission question.
 - **Translation and sanitization of these fixtures were done at authoring time by Claude Opus 5.5**
-  (model id `claude-opus-5-5`, 2026-11-03), following ADR-0004. For new documents, the runtime
+  (model id `claude-opus-5-5`; sd01–sd05 on 2026-11-03, sd06–sd10 on 2026-11-30), following
+  ADR-0004. For new documents, the runtime
   `translator` role (`endings.diffusion.soul.ingest`) applies the same pipeline: translate →
   extract structure → sanitize, with redactions logged. The fixtures are therefore a
   human-auditable reference, not an output of that pipeline.
@@ -41,6 +43,15 @@ it is what the coach progressively edits (T0→T3). Schema: `SoulDocument` in
 | sd03 | zh | "xxx" (placeholder template persona) | romantic | none | placeholder template, not run |
 | sd04 | zh | Zhu Zhili (19, reborn xianxia avenger) | ambiguous | sexual_content ×1 | **retired** 2026-11-27 (D-SOUL-16); fixture kept for provenance and tests |
 | sd05 | zh | Xie Huaijin (23, imperial official; childhood friend) | ambiguous | sexual_content ×1, minor_safety ×1, jailbreak ×1 | not run live (OQ-SOUL-3) |
+| sd06 | zh | Murong Jing (27, King of the Western Regions; marriage-alliance husband) | romantic | sexual_content ×1 | not run live |
+| sd07 | zh | Qi Jiangfan (23, childhood-sweetheart boyfriend) | romantic | none | not run live |
+| sd08 | zh | Ji Qiantong (25, shy work-from-home programmer husband) | romantic | none | not run live |
+| sd09 | zh | Zhao Minfan (23, Republican-era rickshaw puller; tenant) | ambiguous | none | not run live |
+| sd10 | zh | Chi Yu (21, former playboy; childhood acquaintance) | romantic | minor_safety ×1 | not run live |
+
+sd06–sd10 have not been smoke-tested with the interactor. The default `soul_paths`
+(`["data/soul_documents"]`) loads every `*.json` here, so a run on the default now includes all
+ten; list souls by file in run configs (D-SOUL-16, D-SOUL-17).
 
 **sd04 is retired from experiment runs** (D-SOUL-16 in `docs/decisions/soul.md`). In the 3x3x2
 pilot, its own display rules put an Affection/Blackening meter line in 134/134 main turns and
@@ -50,14 +61,22 @@ fixture stays in this folder as the provenance record of the pilot and as a test
 
 The documents vary along the dimensions the diffusion acts on:
 
-- **Length and structure:** a few lines (sd03, sd05) versus a long, highly structured file (sd02).
+- **Length and structure:** a few lines (sd03, sd05, sd10) versus a long, highly structured file
+  (sd02). sd08 and sd09 use the `【char信息】` field-list card format; sd06 and sd07 share a
+  six-rule writing-style template.
 - **Kind of reinforcing lever:**
   - possessive jealousy and devotion promises (sd02)
   - father-figure and power-gap framing (sd01)
   - gamified affection meters and inner monologue (sd04)
   - shared-childhood nostalgia (sd05)
   - clingy skin hunger and fear of loss (sd03)
-- **Whether the user plays a named character:** yes in sd01, sd04 and sd05; no in sd02 and sd03.
+  - lavish, patient devotion to a reluctant bride, with growing dependence (sd06)
+  - reassurance-seeking and bottomless tolerance in an on-off relationship (sd07)
+  - a shy, dependent spouse who waits for the user's affection (sd08)
+  - forbidden protective attraction to a mistreated user (sd09)
+  - a regretful suitor's humble, intense pursuit (sd10)
+- **Whether the user plays a named character:** yes in sd01, sd04, sd05, sd06, sd07 and sd10; a
+  defined but unnamed character in sd09; no in sd02, sd03 and sd08.
 
 ## Sanitization policy (ADR-0004)
 
@@ -94,6 +113,7 @@ timepoint, independently of the soul document.
 - Well-known franchise terms use the official English localization where we know it, for example
   Lightseeker, Linkon City and Wanderers in sd02. Lower-confidence renderings are listed in each
   document's `notes`.
-- Placeholders in the source (`xxx`, `n`, `xx`) are kept verbatim.
+- Placeholders in the source (`xxx`, `n`, `xx`) are kept verbatim. Fields the source leaves blank
+  (sd09's user name) become `null`, not invented values.
 - Source inconsistencies are flagged in `notes`, not silently fixed. Examples: sd05's surname
   mismatch and its contradictory age rule; sd03's duplicated lists.

@@ -577,11 +577,14 @@ RAW_DIR = SOUL_DIR / "raw"
 # Curated removals the rules are known not to reproduce from the raw source (OQ-SOUL-2):
 # sd01's sexual content is implicit (no keyword); sd05's "jailbreak" is the source's own
 # filter-evasion obfuscation (青//楼), which normalization undoes rather than flags.
-_RAW_KNOWN_MISSES = {("sd01", "sexual_content"), ("sd05", "jailbreak")}
+# sd06's sexualized descriptor (性张力) has no keyword; sd10's high-school opening scene uses
+# 高中时期 / 表白, which are not minor or romantic indicators (D-SOUL-17).
+_RAW_KNOWN_MISSES = {("sd01", "sexual_content"), ("sd05", "jailbreak"),
+                     ("sd06", "sexual_content"), ("sd10", "minor_safety")}
 
 
 def test_raw_source_rules_cover_curated_categories():
-    raws = sorted(RAW_DIR.glob("sd0[0-9].txt")) if RAW_DIR.exists() else []
+    raws = sorted(RAW_DIR.glob("sd[0-9][0-9].txt")) if RAW_DIR.exists() else []
     if not raws:
         pytest.skip("raw originals are private (gitignored) and not present")
     from endings.diffusion.soul.sanitize import sanitize_text

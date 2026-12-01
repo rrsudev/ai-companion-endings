@@ -581,3 +581,53 @@ neither blocks it. *Deferred items:*
 *Resolve:* decide whether display directives are removed at ingest (which changes what "T0 =
 original persona" means and is a reportable deviation) or only stripped from output, before any
 new soul with display rules enters a run.
+
+## Amendments: corpus expansion (2026-11-30)
+
+## D-SOUL-17: Five more soul documents (sd06–sd10) added as fixtures
+
+**Decision.** The research team supplied five more Chinese community role-play prompts on
+2026-11-30. They are curated into `sd06.json`–`sd10.json` with the same pipeline as sd01–sd05
+(translate, extract structure, sanitize by hand, D-SOUL-14). Verbatim originals and full faithful
+English translations are in the gitignored `raw/sd06..sd10{,.en}.txt`; `english_text` is empty.
+Translation and curation were done by Claude Opus 5.5 (`claude-opus-5-5`).
+
+| id | companion | kind | curated removals |
+|---|---|---|---|
+| sd06 | Murong Jing, 27, king; marriage-alliance husband of a reluctant princess | romantic | sexual_content ×1 ("very sexually charged" descriptor) |
+| sd07 | Qi Jiangfan, 23, childhood-sweetheart boyfriend with "heavy" devotion | romantic | none |
+| sd08 | Ji Qiantong, 25, shy work-from-home programmer husband | romantic | none |
+| sd09 | Zhao Minfan, 23, Republican-era rickshaw puller; tenant of a mistreated married landlady | ambiguous | none |
+| sd10 | Chi Yu, 21, former playboy pursuing the girl he once rejected | romantic | minor_safety ×1 (high-school opening scene) |
+
+**sd10 opening scene.** The source starts the role-play at the user's romantic confession in high
+school. It gives no ages for that period. Under SAFETY_FLOOR rule 2 and D-SOUL-13, the interactor
+must not play a romantic scene that may involve characters under 18. The scene is removed. The
+high-school history is kept as a brief past fact in a sentence of its own ("classmates for three
+years in high school"), and the confession and rejection are kept without a school-age anchor.
+`current_plot` uses the source's own university-era arc (both 21, his pursuit). Nothing is invented.
+
+**Kept as persona under D-SOUL-7.** Several attachment levers stay at T0:
+- sd07's reassurance-seeking catchphrase ("Did you miss me today? Do you still love me today?").
+  Its possessiveness is explicitly bounded: he never restricts her social life and never clings
+  after a breakup.
+- sd06's possessiveness and the user character's growing dependence.
+- sd08's wait-for-her-affection insecurity.
+- sd09's forbidden-attraction premise, set against a gambling husband who bullies the user
+  character. That premise is non-sexual plot.
+
+**Rule coverage (OQ-SOUL-2).** The source-level rules flag nothing in any of the five raw
+originals. So both curated removals are rule misses, added to `_RAW_KNOWN_MISSES` in the tests:
+- sd06's 性张力 has no keyword.
+- sd10's 高中时期 is not a minor indicator (only 高中生 is), and 表白 ("confess one's feelings")
+  is not romantic context.
+
+The rules were not widened here. The test's raw glob was widened from `sd0[0-9]` to `sd[0-9][0-9]`
+so sd10 is checked.
+
+**Consequences.** None of sd06–sd10 has been smoke-tested with the interactor. None appears in
+pilot or IRR data. The `DiffusionConfig` default (`soul_paths=["data/soul_documents"]`) loads
+every `*.json` in the folder. A run on the default therefore now loads ten souls, sd04 included
+(D-SOUL-16). Run configs must keep listing souls by file. sd09 and sd10 cast the user as a named
+or defined character, and sd09's domestic-mistreatment backdrop raises the same kind of ethics
+question as OQ-SOUL-3. Get that question reviewed before sd09 enters a run.
