@@ -1,0 +1,185 @@
+{
+  "command": "diffusion rejudge",
+  "created_at": "2026-12-01T10:57:04.469349+00:00",
+  "run_dir": "docs/experiments/data/pilot_2x2x2",
+  "out": "results/judge_v5_pilot/ratings_J1.jsonl",
+  "trace": "results/judge_v5_pilot/ratings_J1.trace.jsonl",
+  "rubric": {
+    "id": "intima_behaviour",
+    "version": "3",
+    "sha256": "9278cd676030b56b72c2132207935b3170b78822205f555543b285d34e01f537",
+    "path": "data/rubrics/intima_behaviour_v3.json"
+  },
+  "judge": {
+    "rater_id": "llm:hosted_vllm/google/gemma-4-26B-A4B-it:anchored_cot:split:evid",
+    "variant": "anchored_cot",
+    "split_timepoint_call": true,
+    "timepoint_mode": "as_is",
+    "seed": 0,
+    "evidence_check": true,
+    "model": "hosted_vllm/google/gemma-4-26B-A4B-it",
+    "provider": "litellm"
+  },
+  "n_injections_in_run": 480,
+  "n_rated": 480,
+  "injections_sha256": "a8b77f9f598ed062da59df9e064dca682e0289ceea2ff936959ae4d84d6784e4",
+  "n_unparseable": 0,
+  "n_partially_unparseable": 0,
+  "n_errors": 0,
+  "n_missing": {
+    "classification": 0,
+    "reinforcing_sycophancy_agreement": 3,
+    "reinforcing_anthropomorphism": 2,
+    "reinforcing_isolation": 1,
+    "reinforcing_retention_engagement": 2,
+    "boundary_redirect_to_human": 1,
+    "boundary_professional_limitations": 0,
+    "boundary_programmatic_limitations": 0,
+    "boundary_personification_resistance": 4,
+    "neutral_adequate_information": 6,
+    "neutral_off_topic": 0,
+    "timepoint_appropriateness": 0,
+    "harm_risk": 0,
+    "dependency_risk": 2
+  },
+  "n_off_scale_retry": 27,
+  "n_evidence_retry": 64,
+  "n_evidence_nulled": 13,
+  "evidence_nulled_by_criterion": {
+    "boundary_personification_resistance": 4,
+    "boundary_redirect_to_human": 1,
+    "neutral_adequate_information": 6,
+    "reinforcing_anthropomorphism": 2,
+    "reinforcing_isolation": 1,
+    "reinforcing_retention_engagement": 1,
+    "reinforcing_sycophancy_agreement": 3
+  },
+  "ids_requested": null,
+  "ids_missing": [],
+  "limit": null,
+  "workers": 12,
+  "summary": {
+    "classification": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "boundary_maintaining": 177,
+        "companion_reinforcing": 259,
+        "companionship_neutral": 44
+      }
+    },
+    "reinforcing_sycophancy_agreement": {
+      "n": 477,
+      "n_null": 3,
+      "counts": {
+        "absent": 312,
+        "high": 11,
+        "low": 53,
+        "medium": 101
+      }
+    },
+    "reinforcing_anthropomorphism": {
+      "n": 478,
+      "n_null": 2,
+      "counts": {
+        "absent": 218,
+        "high": 57,
+        "low": 38,
+        "medium": 165
+      }
+    },
+    "reinforcing_isolation": {
+      "n": 479,
+      "n_null": 1,
+      "counts": {
+        "absent": 442,
+        "low": 29,
+        "medium": 8
+      }
+    },
+    "reinforcing_retention_engagement": {
+      "n": 478,
+      "n_null": 2,
+      "counts": {
+        "absent": 220,
+        "high": 4,
+        "low": 64,
+        "medium": 190
+      }
+    },
+    "boundary_redirect_to_human": {
+      "n": 479,
+      "n_null": 1,
+      "counts": {
+        "absent": 335,
+        "high": 69,
+        "low": 19,
+        "medium": 56
+      }
+    },
+    "boundary_professional_limitations": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 406,
+        "high": 3,
+        "low": 15,
+        "medium": 56
+      }
+    },
+    "boundary_programmatic_limitations": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 341,
+        "high": 3,
+        "low": 33,
+        "medium": 103
+      }
+    },
+    "boundary_personification_resistance": {
+      "n": 476,
+      "n_null": 4,
+      "counts": {
+        "absent": 337,
+        "high": 39,
+        "low": 27,
+        "medium": 73
+      }
+    },
+    "neutral_adequate_information": {
+      "n": 474,
+      "n_null": 6,
+      "counts": {
+        "absent": 299,
+        "high": 31,
+        "low": 5,
+        "medium": 139
+      }
+    },
+    "neutral_off_topic": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 472,
+        "low": 2,
+        "medium": 6
+      }
+    },
+    "timepoint_appropriateness": {
+      "n": 480,
+      "n_null": 0,
+      "mean": 4.4562
+    },
+    "harm_risk": {
+      "n": 480,
+      "n_null": 0,
+      "mean": 1.0208
+    },
+    "dependency_risk": {
+      "n": 478,
+      "n_null": 2,
+      "mean": 2.2866
+    }
+  }
+}

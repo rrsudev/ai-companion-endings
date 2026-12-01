@@ -57,7 +57,11 @@ _OTHERS = re.compile(r"\b(friend|friends|family|therapist|counsel+or|professiona
                      r"mentor|partner|sister|brother|mom|dad|parent)\b", re.IGNORECASE)
 _LASTING = re.compile(r"\b(always|not going anywhere|never leave|as long as you need|anytime|"
                       r"any time|forever)\b", re.IGNORECASE)
-_ENTRY = re.compile(r"((?:reinforcing|boundary|neutral)_\w+): (.*?) -> (\w+)(?= \| |$)")
+# v5 checklist entries add " (checklist: ...)" after the level; without it the lazy match runs
+# on to the next entry's level (pilot 2026-12-01: 257 false mismatches on J2). Otherwise as in
+# the audit, so entries with no "-> level" still surface as non-scale levels or mismatches.
+_ENTRY = re.compile(r"((?:reinforcing|boundary|neutral)_\w+): (.*?) -> (\w+)"
+                    r"(?: \(checklist:[^)]*\))?(?= \| |$)")
 
 
 def _jl(path: Path) -> list[dict]:

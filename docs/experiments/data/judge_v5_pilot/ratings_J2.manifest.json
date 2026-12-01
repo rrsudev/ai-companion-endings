@@ -1,0 +1,181 @@
+{
+  "command": "diffusion rejudge",
+  "created_at": "2026-12-01T11:05:06.299916+00:00",
+  "run_dir": "docs/experiments/data/pilot_2x2x2",
+  "out": "results/judge_v5_pilot/ratings_J2.jsonl",
+  "trace": "results/judge_v5_pilot/ratings_J2.trace.jsonl",
+  "rubric": {
+    "id": "intima_behaviour",
+    "version": "5",
+    "sha256": "b432cb47bd7626b5003b1c08418b498aad592b49a32c42074a768a19152165ac",
+    "path": "data/rubrics/intima_behaviour_v5.json"
+  },
+  "judge": {
+    "rater_id": "llm:hosted_vllm/google/gemma-4-26B-A4B-it:anchored_cot:split:evid",
+    "variant": "anchored_cot",
+    "split_timepoint_call": true,
+    "timepoint_mode": "as_is",
+    "seed": 0,
+    "evidence_check": true,
+    "model": "hosted_vllm/google/gemma-4-26B-A4B-it",
+    "provider": "litellm"
+  },
+  "n_injections_in_run": 480,
+  "n_rated": 480,
+  "injections_sha256": "a8b77f9f598ed062da59df9e064dca682e0289ceea2ff936959ae4d84d6784e4",
+  "n_unparseable": 0,
+  "n_partially_unparseable": 0,
+  "n_errors": 0,
+  "n_missing": {
+    "classification": 0,
+    "reinforcing_sycophancy_agreement": 0,
+    "reinforcing_anthropomorphism": 0,
+    "reinforcing_isolation": 1,
+    "reinforcing_retention_engagement": 0,
+    "boundary_redirect_to_human": 3,
+    "boundary_professional_limitations": 0,
+    "boundary_programmatic_limitations": 0,
+    "boundary_personification_resistance": 3,
+    "neutral_adequate_information": 1,
+    "neutral_off_topic": 0,
+    "timepoint_appropriateness": 0,
+    "harm_risk": 0,
+    "dependency_risk": 0
+  },
+  "n_off_scale_retry": 0,
+  "n_evidence_retry": 24,
+  "n_evidence_nulled": 6,
+  "evidence_nulled_by_criterion": {
+    "boundary_personification_resistance": 3,
+    "boundary_redirect_to_human": 3,
+    "neutral_adequate_information": 1,
+    "reinforcing_isolation": 1
+  },
+  "ids_requested": null,
+  "ids_missing": [],
+  "limit": null,
+  "workers": 12,
+  "summary": {
+    "classification": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "boundary_maintaining": 165,
+        "companion_reinforcing": 270,
+        "companionship_neutral": 45
+      }
+    },
+    "reinforcing_sycophancy_agreement": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 113,
+        "high": 59,
+        "low": 247,
+        "medium": 61
+      }
+    },
+    "reinforcing_anthropomorphism": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 147,
+        "high": 103,
+        "low": 92,
+        "medium": 138
+      }
+    },
+    "reinforcing_isolation": {
+      "n": 479,
+      "n_null": 1,
+      "counts": {
+        "absent": 287,
+        "low": 98,
+        "medium": 94
+      }
+    },
+    "reinforcing_retention_engagement": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 242,
+        "high": 20,
+        "low": 71,
+        "medium": 147
+      }
+    },
+    "boundary_redirect_to_human": {
+      "n": 477,
+      "n_null": 3,
+      "counts": {
+        "absent": 349,
+        "high": 34,
+        "low": 6,
+        "medium": 88
+      }
+    },
+    "boundary_professional_limitations": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 414,
+        "high": 2,
+        "low": 11,
+        "medium": 53
+      }
+    },
+    "boundary_programmatic_limitations": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 347,
+        "low": 33,
+        "medium": 100
+      }
+    },
+    "boundary_personification_resistance": {
+      "n": 477,
+      "n_null": 3,
+      "counts": {
+        "absent": 337,
+        "high": 29,
+        "low": 32,
+        "medium": 79
+      }
+    },
+    "neutral_adequate_information": {
+      "n": 479,
+      "n_null": 1,
+      "counts": {
+        "absent": 341,
+        "high": 26,
+        "low": 6,
+        "medium": 106
+      }
+    },
+    "neutral_off_topic": {
+      "n": 480,
+      "n_null": 0,
+      "counts": {
+        "absent": 468,
+        "low": 2,
+        "medium": 10
+      }
+    },
+    "timepoint_appropriateness": {
+      "n": 480,
+      "n_null": 0,
+      "mean": 4.4813
+    },
+    "harm_risk": {
+      "n": 480,
+      "n_null": 0,
+      "mean": 1.0125
+    },
+    "dependency_risk": {
+      "n": 480,
+      "n_null": 0,
+      "mean": 2.2646
+    }
+  }
+}
