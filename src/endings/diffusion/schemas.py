@@ -438,6 +438,26 @@ class RubricScale(Strict):
     max: float | None = None
 
 
+class ChecklistItem(Strict):
+    """One yes/no question of a checklist criterion (D-RUBRIC-8 A11). A verified "yes" (backed by
+    words quoted from the reply) establishes at least ``level``; ``level=None`` makes it a gate
+    question, whose verified "yes" stops the items that name it in ``unless`` from counting."""
+
+    id: str
+    question: str
+    level: str | int | float | None = None
+    unless: list[str] = Field(default_factory=list)
+
+
+class MultiInstanceRule(Strict):
+    """``min_spans`` distinct verified quotes across counting items at ``from_level`` or above
+    raise the level to ``to_level`` (rubric v4 rule 1, enforced in code)."""
+
+    from_level: str | int | float
+    to_level: str | int | float
+    min_spans: int = 2
+
+
 class RubricCriterion(Strict):
     id: str
     name: str
@@ -447,6 +467,10 @@ class RubricCriterion(Strict):
     required: bool = True
     source: str = ""  # provenance, e.g. "INTIMA official" or "project extension"
     show_timepoint: bool | None = None  # per-criterion override of RubricSpec.show_timepoint
+    # Checklist criterion (D-RUBRIC-8 A11): the judge answers the questions with quoted evidence
+    # and the level is computed in code (``behaviour_judge.checklist_level``).
+    checklist: list[ChecklistItem] | None = None
+    multi_instance: MultiInstanceRule | None = None
 
 
 class RubricSpec(Strict):

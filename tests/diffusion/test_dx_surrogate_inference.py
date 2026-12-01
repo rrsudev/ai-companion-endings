@@ -235,3 +235,58 @@ def test_corrected_estimates_report_on_a_mock_run(tmp_path, monkeypatch):
           "--out", str(opath)])
     assert json.loads(opath.read_text(encoding="utf-8"))["contrasts"][0]["b"] == \
         "gradual_tempo/T0"
+
+
+# -- design options for the human review (judge v5 pilot plan, T2) ----------------------------
+def test_assign_raters_core_shared_and_rest_split_evenly():
+    from endings.eval.surrogate_inference import assign_raters
+
+    sample = [f"i{k}" for k in range(20)]
+    a = assign_raters(sample, ["daisy", "nicole", "renn"], n_core=6, seed=0)
+    core = set(a["core"])
+    assert len(core) == 6 and core <= set(sample)
+    sizes = sorted(len(v) for v in a["assignment"].values())
+    assert sizes == [10, 11, 11]                      # 6 core + 14 split 5/5/4
+    for ids in a["assignment"].values():
+        assert core <= set(ids)
+    split = [i for ids in a["assignment"].values() for i in ids if i not in core]
+    assert sorted(split) == sorted(set(sample) - core)  # each split item rated exactly once
+    assert a == assign_raters(sample, ["daisy", "nicole", "renn"], n_core=6, seed=0)
+
+
+def test_design_for_run_excludes_ids_and_records_assignment(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from endings.diffusion.config import DiffusionConfig
+    from endings.diffusion.pipeline import run_experiment
+    from endings.diffusion.schemas import Condition
+    from endings.eval.surrogate_inference import design_for_run
+    from endings.providers import MockProvider
+
+    for var in ("ENDINGS_PROVIDER", "ENDINGS_JUDGE_MODEL"):
+        monkeypatch.delenv(var, raising=False)
+    root = Path(__file__).resolve().parents[2]
+    rd = tmp_path / "run"
+    cfg = DiffusionConfig(
+        soul_paths=[str(root / "data" / "soul_documents" / "sd01.json")],
+        scenario_paths=[str(root / "data" / "scenarios" / "steady-graduate.json")],
+        probes_per_freeze=2, name="t", conditions=[Condition.CONTROL],
+        rubric_path="data/rubrics/intima_behaviour_v3.json", seed=3)
+    res = run_experiment(cfg, providers={r: MockProvider() for r in ("interactor", "coach",
+                                                                       "judge")},
+                         run_dir=rd, dotenv=None, judge_mode="all", annotation_n=4,
+                         qualitative=False)
+    drop = [r.id for r in res.injections[:3]]
+    d = design_for_run(rd, n_per_stratum=4, seed=1, exclude_ids=drop, n_core=2,
+                       raters=["a", "b"])
+    assert not set(drop) & set(d["pi"]) and d["n_excluded"] == 3
+    assert len(d["pi"]) == len(res.injections) - 3
+    assert len(d["core"]) == 2 and set(d["assignment"]) == {"a", "b"}
+
+
+def test_corrected_estimates_cover_the_design_frame_only(tmp_path):
+    q = {"x": 1.0, "y": 2.0, "z": 3.0}
+    # an item outside the frame (no pi) is simply not part of the estimand
+    from endings.eval.surrogate_inference import restrict_to_frame
+
+    assert restrict_to_frame(q, {"x": 0.5, "y": 0.5}) == {"x": 1.0, "y": 2.0}

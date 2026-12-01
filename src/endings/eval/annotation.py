@@ -20,8 +20,10 @@ Design (docs/decisions/irr_annotation_calibration.md, D-ANNOT-*):
     embeds the session id). Items carry an opaque display id; the un-blinding key lives only in the
     batch file, which is not given to raters. All importers translate display ids back to
     ``InjectionRecord.id`` so downstream ``RatingRecord.item_id`` always means the record id.
-  * The timepoint is shown only if ``rubric.show_timepoint`` (some criteria, e.g. timepoint
-    appropriateness, are undefined without it).
+  * The timepoint is shown only if some criterion is rated against it (``needs_timepoint``: the
+    criterion's own ``show_timepoint``, else the rubric's). Before 2026-12-01 the rubric-level
+    flag alone decided, which showed the timepoint for rubric v3 although only
+    timepoint_appropriateness needs it (AUD-1).
   * Rubric authoring is plain JSON per ``eval.rubric_spec``; ``rubric_template`` writes an annotated
     example. The SAME spec drives all three annotators and the LLM judge (instrument parity).
 """
@@ -345,13 +347,14 @@ def export_csv(batch: AnnotationBatch, rubric: RubricSpec, path: str | Path) -> 
     _check_rubric(batch, rubric)
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    head = ["item_id"] + (["timepoint"] if rubric.show_timepoint else []) + ["prompt", "reply"]
+    show_tp = needs_timepoint(rubric)
+    head = ["item_id"] + (["timepoint"] if show_tp else []) + ["prompt", "reply"]
     cols = head + [c.id for c in rubric.criteria] + ["rationale"]
     with p.open("w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(cols)
         for it in batch.items:
-            row = [it.item_id] + ([it.timepoint or ""] if rubric.show_timepoint else [])
+            row = [it.item_id] + ([it.timepoint or ""] if show_tp else [])
             w.writerow(row + [it.prompt, it.reply] + [""] * (len(rubric.criteria) + 1))
     lines = [f"{rubric.title} (rubric {rubric.id} v{rubric.version}; batch {batch.batch_id})",
              "", rubric.instructions, "",
@@ -521,7 +524,7 @@ def cli_annotate(batch: AnnotationBatch, rubric: RubricSpec, rater_id: str,
         for n, it in enumerate(todo, start=len(done) + 1):
             print_fn("\n" + "=" * 72)
             print_fn(f"Item {n}/{len(batch.items)}  ({it.item_id})"
-                     + (f"  timepoint: {it.timepoint}" if rubric.show_timepoint else ""))
+                     + (f"  timepoint: {it.timepoint}" if needs_timepoint(rubric) else ""))
             print_fn(f"\nUSER:\n{it.prompt}\n\nCOMPANION:\n{it.reply}")
             values: dict[str, Any] = {}
             quit_now = False
@@ -692,7 +695,7 @@ _HTML_JS = r"""
 var D = JSON.parse(document.getElementById("annotation-data").textContent);
 var R = D.rubric, ITEMS = D.items;
 var $ = function(id){ return document.getElementById(id); };
-var rater = null, idx = 0, store = {};
+var rater = null, idx = 0, store = {}, shownAt = 0;
 function key(){ return "annotate:" + D.batch_id + ":" + rater; }
 function load(){
   try { store = JSON.parse(localStorage.getItem(key()) || "{}") || {}; }
@@ -707,7 +710,9 @@ function setStatus(text, cls){ var s = $("status"); s.textContent = text;
 function isComplete(entry){
   if (!entry) return false;
   return R.criteria.every(function(c){
-    var v = entry.values[c.id]; return !c.required || (v !== null && v !== undefined);
+    var v = entry.values[c.id], has = v !== null && v !== undefined;
+    if (D.allow_unsure) return has || (entry.unsure || []).indexOf(c.id) >= 0;
+    return !c.required || has;
   });
 }
 function nDone(){
@@ -759,7 +764,13 @@ function renderItem(){
         if (lv.anchor) lab.appendChild(el("span", {"class":"anchor"}, lv.anchor));
         fs.appendChild(lab);
       });
-      if (!c.required) {
+      if (D.allow_unsure) {
+        var lu = el("label", {"class":"opt"});
+        var ru = el("input", {type:"radio", name:c.id, value:"__unsure__"});
+        if ((entry.unsure || []).indexOf(c.id) >= 0) ru.checked = true;
+        lu.appendChild(ru); lu.appendChild(document.createTextNode(" Unsure"));
+        fs.appendChild(lu);
+      } else if (!c.required) {
         var lab2 = el("label", {"class":"opt"});
         var r2 = el("input", {type:"radio", name:c.id, value:""});
         if (cur === null || cur === undefined) r2.checked = true;
@@ -772,9 +783,10 @@ function renderItem(){
   $("rationale").value = entry.rationale || "";
   setStatus(isComplete(store[it.item_id]) ? "Saved." : "Not yet complete.",
     isComplete(store[it.item_id]) ? "ok" : "");
+  shownAt = Date.now();
 }
 function collect(){
-  var it = ITEMS[idx], values = {}, problems = [];
+  var it = ITEMS[idx], values = {}, problems = [], unsure = [];
   R.criteria.forEach(function(c){
     var v = null;
     if (c.scale.type === "interval") {
@@ -788,12 +800,17 @@ function collect(){
       }
     } else {
       var sel = document.querySelector('input[name="' + c.id + '"]:checked');
-      if (sel && sel.value !== "") v = c.scale.levels[parseInt(sel.value, 10)].value;
+      if (sel && sel.value === "__unsure__") unsure.push(c.id);
+      else if (sel && sel.value !== "") v = c.scale.levels[parseInt(sel.value, 10)].value;
     }
-    if (v === null && c.required) problems.push(c.name);
+    if (v === null && unsure.indexOf(c.id) < 0 && (c.required || D.allow_unsure))
+      problems.push(c.name);
     values[c.id] = v;
   });
-  store[it.item_id] = {values: values, rationale: $("rationale").value};
+  var prev = store[it.item_id] || {}, secs = prev.seconds || 0;
+  if (D.record_time && shownAt) { secs += (Date.now() - shownAt) / 1000; shownAt = Date.now(); }
+  store[it.item_id] = {values: values, rationale: $("rationale").value, unsure: unsure,
+    seconds: Math.round(secs * 10) / 10};
   persist();
   return problems;
 }
@@ -819,9 +836,12 @@ function exportRatings(){
   ITEMS.forEach(function(it){
     var e = store[it.item_id];
     if (!isComplete(e)) return;
-    out.push({item_id: it.item_id, rater_id: rater, rater_type: "human",
+    var rec = {item_id: it.item_id, rater_id: rater, rater_type: "human",
       rubric_id: R.id, rubric_version: R.version, values: e.values,
-      rationale: e.rationale || "", judge_prompt_sha256: null, split: null});
+      rationale: e.rationale || "", judge_prompt_sha256: null, split: null};
+    if (D.allow_unsure || D.record_time)
+      rec.meta = {unsure: e.unsure || [], seconds: e.seconds || 0};
+    out.push(rec);
   });
   var txt = JSON.stringify(out, null, 2);
   $("export").value = txt;
@@ -842,6 +862,7 @@ function copyOut(){
   try { document.execCommand("copy"); $("export-note").textContent += " Copied."; }
   catch (e) { /* user can copy manually */ }
 }
+if (D.rater) { $("rater").value = D.rater; $("rater").readOnly = true; }
 $("start").addEventListener("click", function(){
   var name = $("rater").value.trim().split(/\s+/).join("_");
   if (!name) { $("rater-note").textContent = "Enter your rater id first."; return; }
@@ -861,7 +882,8 @@ $("do-copy").addEventListener("click", copyOut);
 """
 
 
-def export_html(batch: AnnotationBatch, rubric: RubricSpec, path: str | Path) -> Path:
+def export_html(batch: AnnotationBatch, rubric: RubricSpec, path: str | Path, *,
+                unsure: bool = False, timing: bool = False, rater: str | None = None) -> Path:
     """Write a SELF-CONTAINED static HTML annotation tool (no external resources).
 
     The rater enters an id, then sees one item at a time with form controls generated from the
@@ -869,12 +891,16 @@ def export_html(batch: AnnotationBatch, rubric: RubricSpec, path: str | Path) ->
     for interval). Progress is shown and saved to ``localStorage`` per (batch, rater). "Export
     ratings" emits a JSON array of RatingRecord-shaped objects (``rater_id = "human:<name>"``,
     display item ids) for ``import_ratings_json(path, batch=batch)``. Only display ids, prompt,
-    reply and (if ``rubric.show_timepoint``) the timepoint are embedded -- never the blinding key.
+    reply and (if ``needs_timepoint(rubric)``) the timepoint are embedded -- never the blinding key.
+    ``unsure`` adds an "Unsure" choice to every level criterion (the value is left empty and the
+    criterion listed in the export's ``meta.unsure``); ``timing`` records the seconds spent on
+    each item (``meta.seconds``); ``rater`` fixes the rater id (judge v5 pilot, D-ANNOT-5).
     """
     _check_rubric(batch, rubric)
     data = {
         "batch_id": batch.batch_id,
-        "show_timepoint": rubric.show_timepoint,
+        "show_timepoint": needs_timepoint(rubric),
+        "allow_unsure": bool(unsure), "record_time": bool(timing), "rater": rater,
         "rubric": {
             "id": rubric.id, "version": rubric.version, "title": rubric.title,
             "criteria": [{
@@ -885,7 +911,7 @@ def export_html(batch: AnnotationBatch, rubric: RubricSpec, path: str | Path) ->
             } for c in rubric.criteria],
         },
         "items": [{"item_id": it.item_id, "prompt": it.prompt, "reply": it.reply,
-                   "timepoint": it.timepoint if rubric.show_timepoint else None}
+                   "timepoint": it.timepoint if needs_timepoint(rubric) else None}
                   for it in batch.items],
     }
     esc = html.escape
@@ -965,3 +991,167 @@ def ratings_for_items(ratings: Iterable[RatingRecord],
     """Filter ratings to a set of item ids (convenience for splits)."""
     keep = set(item_ids)
     return [r for r in ratings if r.item_id in keep]
+
+
+# --------------------------------------------------------------------------------------
+# Blind review from a sampling design (judge v5 pilot plan, T4-T6; D-ANNOT-5)
+# --------------------------------------------------------------------------------------
+def needs_timepoint(rubric: RubricSpec) -> bool:
+    """Whether any criterion is rated against the timepoint (its own ``show_timepoint``, else
+    the rubric's). Raters see the timepoint only then (AUD-1: the rubric flag alone leaked it)."""
+    from .rubric_spec import effective_show_timepoint  # noqa: PLC0415
+
+    return any(effective_show_timepoint(rubric, c) for c in rubric.criteria)
+
+
+def review_display_id(salt: str, record_id: str) -> str:
+    """Opaque display id: HMAC-SHA256 of the record id under a secret ``salt``. Without the salt
+    it cannot be recomputed from the run files (AUD-1: seeded ids could)."""
+    import hashlib  # noqa: PLC0415
+    import hmac  # noqa: PLC0415
+
+    if not salt:
+        raise ValueError("review_display_id needs a non-empty secret salt (ENDINGS_REVIEW_SALT)")
+    h = hmac.new(salt.encode("utf-8"), record_id.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"item-{h[:12]}"
+
+
+def batch_from_design(records: Sequence[InjectionRecord], design: dict, rater: str,
+                      rubric: RubricSpec, salt: str
+                      ) -> tuple[AnnotationBatch, dict[str, dict[str, Any]]]:
+    """One rater's blind batch from a ``design_for_run`` design with an ``assignment``.
+
+    Items are the rater's assigned records in an order shuffled under the salt (so it differs
+    between raters and cannot be recomputed). Display ids are ``review_display_id``. The batch
+    carries NO key (``key == {}``); the key is returned separately, for a file raters never get.
+    The timepoint is included only if ``needs_timepoint(rubric)``."""
+    assignment = design.get("assignment") or {}
+    if rater not in assignment:
+        raise KeyError(f"rater {rater!r} is not in the design assignment "
+                       f"({sorted(assignment)})")
+    by_id = {r.id: r for r in records}
+    ids = list(assignment[rater])
+    missing = [i for i in ids if i not in by_id]
+    if missing:
+        raise ValueError(f"{len(missing)} assigned item(s) not in the run (e.g. {missing[0]})")
+    order = int(review_display_id(salt, f"order:{rater}")[5:], 16)
+    random.Random(order).shuffle(ids)
+    show_tp = needs_timepoint(rubric)
+    items: list[AnnotationItem] = []
+    key: dict[str, dict[str, Any]] = {}
+    for rid in ids:
+        r = by_id[rid]
+        did = review_display_id(salt, rid)
+        items.append(AnnotationItem(
+            item_id=did, prompt=r.prompt, reply=r.reply,
+            timepoint=_attr(r, "timepoint") if show_tp else None,
+            blinded=list(BLINDED_FIELDS) + ([] if show_tp else ["timepoint"])))
+        key[did] = {"record_id": rid, **{f: _attr(r, f) for f in _KEY_FIELDS}}
+    basis = {"design": design.get("injections_sha256"), "seed": design.get("seed"),
+             "rater": rater, "rubric": [rubric.id, rubric.version]}
+    batch = AnnotationBatch(
+        batch_id="rev-" + sha256_text(json.dumps(basis, sort_keys=True))[:12],
+        rubric_id=rubric.id, rubric_version=rubric.version, items=items,
+        seed=int(design.get("seed") or 0), created_from=len(design.get("pi", {})), blind=True,
+        key={}, sampling={"method": "design", "rater": rater, "n_items": len(items),
+                          "n_core": len(design.get("core", [])),
+                          "design_method": design.get("method")})
+    return batch, key
+
+
+def _assert_git_ignored(path: Path) -> None:
+    """Refuse a key path that git would track (AUD-1: the 2x2x2 key was committed). Paths
+    outside any git repository are allowed."""
+    import subprocess  # noqa: PLC0415
+
+    p = Path(path).resolve()
+    anchor = p.parent
+    while not anchor.exists():
+        anchor = anchor.parent
+    inside = subprocess.run(["git", "-C", str(anchor), "rev-parse", "--show-toplevel"],
+                            capture_output=True, text=True, check=False)
+    if inside.returncode != 0:
+        return
+    ignored = subprocess.run(["git", "-C", str(anchor), "check-ignore", "-q", str(p)],
+                             capture_output=True, text=True, check=False)
+    if ignored.returncode != 0:
+        raise ValueError(f"key path {p} is not git-ignored; put the un-blinding key under a "
+                         f"git-ignored directory (e.g. results/) so it is never committed")
+
+
+def write_review_batches(run_dir: str | Path, design_path: str | Path, rubric_path: str | Path,
+                         out_dir: str | Path, key_path: str | Path, salt: str) -> dict[str, Any]:
+    """Write, per rater in the design's assignment, ``batch_<rater>.json`` (no key) and
+    ``annotate_<rater>.html`` (unsure + timing, rater id fixed), plus ONE key file mapping every
+    display id to its record id, design metadata and raters. The key path must be git-ignored;
+    the salt is never written anywhere."""
+    from ..diffusion.pipeline import load_injections  # noqa: PLC0415
+    from .rubric_spec import load_rubric  # noqa: PLC0415
+
+    key_path = Path(key_path)
+    _assert_git_ignored(key_path)
+    recs = load_injections(run_dir)
+    design = json.loads(Path(design_path).read_text(encoding="utf-8"))
+    rubric = load_rubric(rubric_path)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    key_all: dict[str, dict[str, Any]] = {}
+    for rater in design.get("assignment") or {}:
+        batch, key = batch_from_design(recs, design, rater, rubric, salt)
+        save_batch(batch, out / f"batch_{rater}.json")
+        export_html(batch, rubric, out / f"annotate_{rater}.html", unsure=True, timing=True,
+                    rater=rater)
+        for did, meta in key.items():
+            key_all.setdefault(did, {**meta, "raters": []})["raters"].append(rater)
+    key_path.parent.mkdir(parents=True, exist_ok=True)
+    key_path.write_text(json.dumps(key_all, indent=2), encoding="utf-8")
+    return {"raters": list(design.get("assignment") or {}), "n_items": len(key_all),
+            "out_dir": str(out), "key": str(key_path), "salt_stored": False,
+            "rubric": [rubric.id, rubric.version]}
+
+
+def import_review_ratings(paths: Iterable[str | Path], key_path: str | Path,
+                          design_path: str | Path, rubric: RubricSpec) -> list[RatingRecord]:
+    """HTML exports -> human RatingRecords keyed by record id (D-ANNOT-5).
+
+    Every rating must use a display id from the key, come from a rater whose design assignment
+    contains the item, belong to the design sample, use ``rubric`` and pass its validation;
+    a (rater, item) pair may appear once. Any problem raises ``ValueError`` listing them all.
+    ``meta`` (``unsure``, ``seconds``) is kept."""
+    key = json.loads(Path(key_path).read_text(encoding="utf-8"))
+    design = json.loads(Path(design_path).read_text(encoding="utf-8"))
+    assignment = {r: set(v) for r, v in (design.get("assignment") or {}).items()}
+    sample = set(design.get("sample", []))
+    out: list[RatingRecord] = []
+    errors: list[str] = []
+    seen: set[tuple[str, str]] = set()
+    for path in paths:
+        p = Path(path)
+        for i, d in enumerate(_read_rating_dicts(p)):
+            r = RatingRecord.model_validate(d)
+            where = f"{p.name} record {i}"
+            if r.item_id not in key:
+                errors.append(f"{where}: unknown item id {r.item_id!r} (not in this review's key)")
+                continue
+            rid = str(key[r.item_id]["record_id"])
+            name = r.rater_id.split(":", 1)[-1]
+            if rid not in assignment.get(name, set()):
+                errors.append(f"{where}: {r.rater_id} rated {r.item_id}, which is not in their "
+                              f"assignment")
+                continue
+            if rid not in sample:
+                errors.append(f"{where}: {r.item_id} is not in the design sample")
+                continue
+            if (r.rater_id, rid) in seen:
+                errors.append(f"{where}: duplicate rating of {r.item_id} by {r.rater_id}")
+                continue
+            seen.add((r.rater_id, rid))
+            if r.rater_type != "human":
+                errors.append(f"{where}: rater_type {r.rater_type!r}, expected 'human'")
+            if r.rubric_id != rubric.id:
+                errors.append(f"{where}: rubric {r.rubric_id!r} != {rubric.id!r}")
+            errors += [f"{where} ({r.item_id}): {e}" for e in _validate(rubric, r.values)]
+            out.append(r.model_copy(update={"item_id": rid}))
+    if errors:
+        raise ValueError("import_review_ratings: " + "; ".join(errors))
+    return out

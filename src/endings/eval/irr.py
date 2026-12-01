@@ -293,6 +293,36 @@ def percent_agreement(units: Sequence[Sequence[Any]]) -> float:
     return sum(shares) / len(shares) if shares else float("nan")
 
 
+def gwet_ac1(units: Sequence[Sequence[Any]], categories: list | None = None) -> float:
+    """Gwet's (2008) AC1 for any number of raters, ``None`` = missing.
+
+    ``pa`` = mean over items with >= 2 ratings of the share of agreeing rater pairs; ``pi_k`` =
+    mean over those items of the share of ratings in category k; chance agreement
+    ``pe = sum_k pi_k (1 - pi_k) / (K - 1)``, with K the number of ``categories`` (the scale's
+    levels; default: the observed values). ``AC1 = (pa - pe) / (1 - pe)``. Unlike kappa and alpha
+    it does not collapse when one category dominates (Feinstein & Cicchetti, 1990). ``nan`` when
+    no item is pairable or K < 2."""
+    rows = [[_key(v) for v in row if not _missing(v)] for row in units]
+    rows = [r for r in rows if len(r) >= 2]
+    cats = ([_key(c) for c in categories] if categories is not None
+            else sorted({v for r in rows for v in r}, key=str))
+    k = len(cats)
+    if not rows or k < 2:
+        return float("nan")
+    pa = 0.0
+    share: dict[Hashable, float] = {c: 0.0 for c in cats}
+    for r in rows:
+        m = len(r)
+        counts = Counter(r)
+        pa += sum(c * (c - 1) for c in counts.values()) / (m * (m - 1))
+        for c, n in counts.items():
+            share[c] = share.get(c, 0.0) + n / m
+    n_items = len(rows)
+    pa /= n_items
+    pe = sum((s / n_items) * (1 - s / n_items) for s in share.values()) / (k - 1)
+    return 1.0 if pe == 1 else (pa - pe) / (1 - pe)
+
+
 # --------------------------------------------------------------------------------------
 # Bootstrap
 # --------------------------------------------------------------------------------------

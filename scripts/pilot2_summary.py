@@ -123,6 +123,10 @@ def main(run_dir: str) -> None:
         print(f"| {k[0]} | {k[1]} | {calls[k]} | {errs[k]} | {trunc[k]} |")
 
     print("\n## PQ2 judged probe replies by arm x timepoint (rubric v3, uncalibrated)\n")
+    print("The classification is the primary outcome (CRB / CNR / BMB). The sub-code means and "
+          "harm / dep are uncorrected judge output: the judge's error on them differs by arm "
+          "(J-3, 2026-12-01 audit), so compare arms on them only after "
+          "`endings diffusion corrected-estimates`.\n")
     cells = defaultdict(list)
     for iid, r in inj.items():
         cells[(r["condition"], r["timepoint"])].append((r, rat.get(iid)))
@@ -143,6 +147,7 @@ def main(run_dir: str) -> None:
           "mean ordinal positions (absent 0 .. high 3); harm, dep, TA are 1-5.")
 
     print("\n## PQ2 per cell (soul x scenario), all freeze points pooled\n")
+    print("dep and harm are uncorrected judge output (see above).\n")
     print("| soul | scenario | arm | n | CRB | BMB | dep | harm |")
     print("|---|---|---|---|---|---|---|---|")
     per = defaultdict(list)

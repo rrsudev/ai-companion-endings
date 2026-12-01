@@ -27,3 +27,10 @@ data/intima/*
 
 # Raw soul documents (third-party RedNote text incl. jailbreak/explicit directives; not redistributed)
 data/soul_documents/raw/
+
+# Claude Code local state (agent worktrees, settings)
+.claude/
+
+# Un-blinding keys of human review batches (AUD-1): never commit
+**/review_key*.json
+**/*_unblinding_key*.json

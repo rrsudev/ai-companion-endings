@@ -81,6 +81,18 @@ def summarize_ratings(ratings: list[RatingRecord], rubric: RubricSpec) -> dict[s
     return out
 
 
+def _nulled_by_criterion(ratings: list[RatingRecord]) -> dict[str, int]:
+    """Count of evidence-nulled codes per criterion; ``meta.evidence_nulled`` is a list (single
+    call) or ``{part: list}`` (split call)."""
+    c: Counter = Counter()
+    for r in ratings:
+        nul = r.meta.get("evidence_nulled")
+        if isinstance(nul, dict):
+            nul = [x for v in nul.values() for x in v]
+        c.update(nul or [])
+    return dict(sorted(c.items()))
+
+
 def _manifest_config(run_dir: Path) -> dict:
     p = run_dir / "manifest.json"
     if not p.exists():
@@ -113,7 +125,7 @@ def rejudge_run(run_dir: str | Path, out: str | Path, *, rubric_path: str | None
                 timepoint_mode: str = "as_is", ids: list[str] | None = None,
                 limit: int | None = None, seed: int | None = None, workers: int = 4,
                 provider: Provider | None = None, judge_model: str | None = None,
-                rater_id: str | None = None) -> dict[str, Any]:
+                rater_id: str | None = None, evidence_check: bool = False) -> dict[str, Any]:
     """Re-rate ``run_dir``'s injections and write ``out`` (see module docstring).
 
     ``rubric_path``, ``variant``, ``split_timepoint`` and ``seed`` default (``None``) to the run's
@@ -164,7 +176,7 @@ def rejudge_run(run_dir: str | Path, out: str | Path, *, rubric_path: str | None
                                                                                  "judge")
         judge = RubricJudge(traced, rubric, variant=variant, split_timepoint_call=split_timepoint,
                             timepoint_mode=timepoint_mode, seed=seed, rater_id=rater_id,
-                            tracer=tracer)
+                            tracer=tracer, evidence_check=evidence_check)
         tracer.event("rejudge_start", run_dir=str(rd), n_items=len(selected),
                      rater_id=judge.rater_id)
 
@@ -201,6 +213,7 @@ def rejudge_run(run_dir: str | Path, out: str | Path, *, rubric_path: str | None
         "judge": {"rater_id": judge.rater_id, "variant": variant,
                   "split_timepoint_call": bool(split_timepoint),
                   "timepoint_mode": timepoint_mode, "seed": seed,
+                  "evidence_check": judge.evidence_check,
                   "model": getattr(base, "model", None),
                   "provider": getattr(base, "name", None)},
         "n_injections_in_run": len(records),
@@ -216,6 +229,11 @@ def rejudge_run(run_dir: str | Path, out: str | Path, *, rubric_path: str | None
         "n_missing": {c.id: sum(1 for r in ratings if r.values.get(c.id) is None)
                       for c in rubric.criteria},
         "n_off_scale_retry": sum(1 for r in ratings if r.meta.get("off_scale_retry")),
+        # D-RUBRIC-10 A2: ratings that needed the evidence retry, ratings with a code nulled
+        # because its evidence still failed, and the nulled codes by criterion.
+        "n_evidence_retry": sum(1 for r in ratings if r.meta.get("evidence_retry")),
+        "n_evidence_nulled": sum(1 for r in ratings if r.meta.get("evidence_nulled")),
+        "evidence_nulled_by_criterion": _nulled_by_criterion(ratings),
         "ids_requested": len(ids) if ids is not None else None,
         "ids_missing": missing,
         "limit": limit,

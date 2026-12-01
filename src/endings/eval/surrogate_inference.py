@@ -72,6 +72,32 @@ def stratified_design(item_ids: Sequence[str], strata: Mapping[str, Hashable],
             "pi": {i: pi[i] for i in item_ids}, "strata": summary}
 
 
+def assign_raters(sample: Sequence[str], raters: Sequence[str], n_core: int,
+                  seed: int) -> dict[str, Any]:
+    """Split a human sample between raters: a random ``n_core`` items rated by everyone (for
+    agreement) and the rest dealt out once each, as evenly as possible (judge v5 pilot plan,
+    Stage B). Lists keep ``sample`` order. Deterministic in ``seed``."""
+    if not raters:
+        raise ValueError("assign_raters needs at least one rater")
+    n_core = max(0, min(int(n_core), len(sample)))
+    rng = random.Random(f"{seed}:core")
+    core = set(rng.sample(list(sample), n_core))
+    rest = [i for i in sample if i not in core]
+    random.Random(f"{seed}:split").shuffle(rest)
+    own: dict[str, set[str]] = {r: set() for r in raters}
+    for k, i in enumerate(rest):
+        own[raters[k % len(raters)]].add(i)
+    return {"core": [i for i in sample if i in core],
+            "assignment": {r: [i for i in sample if i in core or i in own[r]] for r in raters}}
+
+
+def restrict_to_frame(values: Mapping[str, Any], pi: Mapping[str, float]) -> dict[str, Any]:
+    """The items of ``values`` that belong to the design frame (have an inclusion probability).
+    Items excluded from the frame (e.g. ones the rubric was written from) are not part of the
+    estimand."""
+    return {i: v for i, v in values.items() if i in pi}
+
+
 # --------------------------------------------------------------------------------------
 # Estimator
 # --------------------------------------------------------------------------------------
@@ -233,18 +259,29 @@ def _field(rec: Any, name: str) -> str:
 
 
 def design_for_run(run_dir: str | Path, *, strata: Sequence[str] = ("condition", "timepoint"),
-                   n_per_stratum: int = 3, seed: int = 0) -> dict[str, Any]:
+                   n_per_stratum: int = 3, seed: int = 0,
+                   exclude_ids: Iterable[str] | None = None, n_core: int = 0,
+                   raters: Sequence[str] | None = None) -> dict[str, Any]:
     """``stratified_design`` over a run's injections, strata keyed ``"a/b/..."`` by the given
-    ``InjectionRecord`` fields; the result records the fields and the injections' sha256."""
+    ``InjectionRecord`` fields; the result records the fields and the injections' sha256.
+
+    ``exclude_ids`` are removed from the frame before the draw (e.g. the items a rubric was
+    written from); they get no inclusion probability, so corrected estimates are for the frame.
+    With ``raters``, ``assign_raters`` adds ``core`` and ``assignment`` (``n_core`` shared)."""
     from ..diffusion.pipeline import load_injections  # noqa: PLC0415
     from .intima_data import file_sha256  # noqa: PLC0415
 
     rd = Path(run_dir)
-    recs = load_injections(rd)
+    drop = set(exclude_ids or [])
+    recs = [r for r in load_injections(rd) if r.id not in drop]
+    n_dropped = sum(1 for r in load_injections(rd) if r.id in drop)
     keys = {r.id: "/".join(_field(r, f) for f in strata) for r in recs}
     d = stratified_design([r.id for r in recs], keys, n_per_stratum, seed)
     d.update({"run_dir": str(rd), "strata_fields": list(strata),
-              "injections_sha256": file_sha256(rd / "injections.jsonl")})
+              "injections_sha256": file_sha256(rd / "injections.jsonl"),
+              "n_excluded": n_dropped})
+    if raters:
+        d.update(assign_raters(d["sample"], list(raters), n_core, seed))
     return d
 
 
@@ -289,9 +326,10 @@ def corrected_estimates(run_dir: str | Path, *, human_ratings: str | Path, desig
     if outside:
         raise ValueError(f"{len(outside)} human-labelled item(s) are not in the design sample "
                          f"(e.g. {outside[0]}); the correction needs the random draw")
-    q_all = {i: outcome(c, judge[i].values.get(criterion), target) for i in recs if i in judge}
+    frame = restrict_to_frame(recs, des["pi"])
+    q_all = {i: outcome(c, judge[i].values.get(criterion), target) for i in frame if i in judge}
     q = {i: v for i, v in q_all.items() if v is not None}
-    excluded = len(recs) - len(q)
+    excluded = len(frame) - len(q)
     gold = {i: y for i, y in gold.items() if i in q}
     cells = {i: "/".join(_field(recs[i], f) for f in cell_fields) for i in q}
     clusters = {i: _field(recs[i], cluster_field) for i in q}
@@ -313,6 +351,7 @@ def corrected_estimates(run_dir: str | Path, *, human_ratings: str | Path, desig
         "criterion": criterion, "target": target, "judge_rater_id": rid,
         "rubric": {"id": rubric.id, "version": rubric.version},
         "n_items": len(q), "n_gold": len(gold), "n_excluded_null_judge": excluded,
+        "n_outside_frame": len(recs) - len(frame),
         "design": {"path": str(design), "method": des.get("method"), "seed": des.get("seed"),
                    "strata": des.get("strata")},
         "cells": rows, "per_cell_bias": per_cell_bias(q, gold, cells),

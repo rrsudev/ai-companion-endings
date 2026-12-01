@@ -321,3 +321,85 @@ paraphrases outside these patterns is still unknown (see Consequences above).
 turn earlier may receive the disclosure on the following turn. *Resolve:* report both
 `lookback=0` and `lookback=1` until qualitative coding of the disclosing turns shows which
 window matches coder judgment.
+
+## Amendments: judge-vs-IRR audit (2026-12-01)
+
+## D-ANALYSIS-16: Judge-based arm contrasts are corrected with a random, blind human sample (DSL)
+
+**Decision.** `eval/surrogate_inference.py` implements the design-based supervised learning
+estimator of Egami et al. (NeurIPS 2023), with the judge label as the prediction. Under a known
+sampling design this equals the prediction-powered rectifier of Angelopoulos et al. (Science
+2023). The pseudo-outcome is `Z_i = Q_i + (R_i / pi_i)(Y_i - Q_i)`, where:
+- `Q_i` is the judge outcome;
+- `Y_i` is the mean human outcome;
+- `R_i = 1` if the item was drawn for human labelling;
+- `pi_i` is the item's inclusion probability.
+
+Its means and differences over condition x timepoint cells are unbiased for the human-label
+values whatever the judge's bias. Standard errors are cluster-robust by session.
+
+Tools:
+- `stratified_design` / `endings diffusion design-sample` draws the human sample by stratified
+  random sampling without replacement (default strata condition x timepoint). It records every
+  item's `pi = n_h / N_h`, the seed and the injections' sha256.
+- `endings diffusion corrected-estimates` reports, per cell:
+  - the judge-only mean;
+  - the corrected mean with its 95% interval;
+  - `bias = corrected - uncorrected` (+ = judge too low);
+  - the per-cell human-minus-judge bias on the labelled items.
+
+  It also reports the corrected contrasts.
+
+The estimator refuses to run when any item lacks a positive inclusion probability or a judge
+value, or when a human label falls outside the design sample. Outcomes:
+- nominal criteria give the share of a `--target` class;
+- ordinal word scales give the level index (absent 0 .. high 3);
+- numeric scales give the number.
+
+`scripts/compare_judge_to_audit.py` prints the per-cell bias table for each ratings file it
+compares. `scripts/pilot2_summary.py` states that classification is the primary outcome, and
+labels the sub-code, harm and dependency tables as uncorrected judge output.
+
+**Why.** J-3 of the 2026-12-01 audit: the judge's under-coding of reinforcing behaviour is
+largest in control T0 and zero at Tempo T3. On the audited items it shrinks the control-minus-late
+Tempo isolation difference from +0.65 steps (raters) to +0.04 (v3). Using surrogate labels
+directly biases downstream estimates even when they are 80-90% accurate (Egami et al., 2023).
+
+**Simulation (tests).** With a judge that under-codes one arm, the judge-only difference was 0.85
+against a true 1.50. The corrected estimate averaged 1.494 over 300 designs. Its intervals covered
+the true value in 95% of designs when clustered by session, and 100% with iid errors. The
+intervals include item-to-item variation, so for the fixed set of judged items they are
+conservative.
+
+**Consequences.**
+- The correction is only as valid as the design. The human sample must be the recorded random
+  draw, and the labels must be blind (J-1). The 2x2x2 IRR files are neither: they are anchored,
+  and they are the first two probes of each freeze point. So no corrected estimate can be
+  computed for the 2x2x2 run yet.
+- Until the blind sample exists, report classification as the primary outcome and the sub-code
+  contrasts as uncorrected.
+- With 4 sessions per arm the clustered intervals will be wide. That is the honest uncertainty.
+- Tests: `tests/diffusion/test_dx_surrogate_inference.py`, `tests/diffusion/test_dx_judge_reports.py`.
+
+## D-ANALYSIS-16 A1: Excluded items leave the frame; rater assignment is part of the design
+
+**Decision.** `design_for_run(exclude_ids=...)` (`design-sample --exclude-ids FILE`,
+`--exclude-irr`) removes items from the frame before the draw. They get no inclusion
+probability, and `corrected_estimates` covers the frame only (`restrict_to_frame`; the report
+counts `n_outside_frame`). With `raters`, `assign_raters` draws a random shared core of `n_core`
+items and deals the rest once each, as evenly as possible; `core` and `assignment` are stored in
+the design. `design-sample --ids-out` writes the sample ids (used for the J2r subset of Stage A).
+The plan's Stage B report is `scripts/judge_v5_pilot_report.py`. It gives:
+- alpha with a bootstrap CI, and Gwet's AC1 (`irr.gwet_ac1`), on the core;
+- judge against human per judge;
+- per-cell bias;
+- corrected estimates per judge;
+- Q3 (overlap of the v3 and v5 corrected intervals);
+- the agreed decision rule.
+
+**Why.** The judge v5 pilot excludes the 52 items the rubric rules were written from (J-2). An
+estimate whose population silently included them would mix in-sample and held-out items.
+
+**Consequences.** The 2x2x2 corrected estimates describe the 428-item frame, not all 480 replies.
+Tests: `test_design_for_run_excludes_ids_and_records_assignment`,
+`test_assign_raters_core_shared_and_rest_split_evenly`, `test_pilot_report_end_to_end`.

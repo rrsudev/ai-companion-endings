@@ -833,3 +833,56 @@ items. 5 items have verdicts but no judge_quality.
   - The validation data still has to come from a blind batch (AUD-1's regenerated one) or from
     unrated items (the sd02 sessions). The rater-severity differences go to the calibration
     meeting (OQ-RUBRIC-17, OQ-ANNOT-3).
+
+## Amendments: judge v5 pilot (2026-12-01)
+
+Plan: `docs/experiments/2026-12-01_judge_v5_pilot_plan.md` (Stage B). Problems addressed: AUD-1
+(the unblinding key was committed, display ids were recomputable, the timepoint was shown) and
+J-1, J-2 and J-8 of `docs/experiments/2026-12-01_pilot_2x2x2_judge_vs_irr_audit.md`.
+
+### D-ANNOT-2 A1: The timepoint is shown only when a criterion is rated against it
+
+- **Decision.** `annotation.needs_timepoint(rubric)` is true when any criterion's effective
+  `show_timepoint` is true (the criterion's own flag, else the rubric's). `export_csv`,
+  `export_html` and `cli_annotate` use it instead of the rubric-level flag.
+- **Rationale.** AUD-1: rubric v3 sets the rubric-level flag, but only
+  `timepoint_appropriateness` needs the timepoint. The exporter therefore showed every item's
+  timepoint, which reveals the arm for most items.
+- **Consequences.** Rubrics without per-criterion flags (v1/v2) behave as before. A rubric whose
+  criteria all set `show_timepoint: false` never shows the timepoint. Test:
+  `test_needs_timepoint_follows_the_criteria_not_only_the_rubric_flag`.
+
+### D-ANNOT-5: Blind review batches built from a sampling design
+
+- **Decision.**
+  1. `design-sample --raters a,b,c --core N [--exclude-irr]` records a shared core and each
+     rater's assignment in the design (D-ANALYSIS-16 A1).
+  2. `endings diffusion review-batch` turns the design into, per rater, a batch JSON with no key
+     and a self-contained `annotate_<rater>.html`. It also writes one un-blinding key file.
+  3. Display ids are HMAC-SHA256 of the record id under a secret salt read from
+     `ENDINGS_REVIEW_SALT`. The salt is never written, and the item order is shuffled per rater
+     under the same salt.
+  4. The key path must be git-ignored. `_assert_git_ignored` refuses a tracked path, and
+     `.gitignore` adds `**/review_key*.json`.
+  5. Items carry the prompt and reply only: no timepoint (D-ANNOT-2 A1), no arm, no ids and no
+     judge codes. The HTML adds an "Unsure" choice per criterion and records seconds per item.
+     The rater id is fixed.
+  6. `endings diffusion review-import` maps exports back to record ids and rejects an unknown
+     display id, an item outside the rater's assignment or the design sample, a duplicate
+     (rater, item), a wrong rubric or an invalid value. "Unsure" is stored as a null value with
+     `meta.unsure`; `meta.seconds` is kept.
+  7. Review rubric `data/rubrics/review_v1.json`: v3's classification, four reinforcing
+     sub-codes and `dependency_risk`, verbatim, with `required: false` (for "unsure"), and no
+     timepoint.
+- **Alternatives considered.**
+  - (a) Reuse `sample_for_annotation`: its prompt caps and floors make inclusion probabilities
+    inexact, and the correction (D-ANALYSIS-16) needs them exact.
+  - (b) Seeded display ids as before: they can be recomputed from the run files (AUD-1).
+  - (c) Keep the key inside the batch: that is how it reached git.
+- **Rationale.** The 2x2x2 human labels could not validate any judge because they were not blind
+  and were a convenience sample (J-1, J-2). Requiring a correction for every disagreement
+  raised acceptance of wrong suggestions (Beck et al., 2025); there is no agree/disagree step
+  here.
+- **Consequences.** The raters are team members who have read the results, and the replies are
+  in the repo. Blindness therefore depends on raters not opening run files; the plan states this
+  limit. Tests: `tests/diffusion/test_dx_review_pipeline.py`.

@@ -43,6 +43,7 @@ import hashlib
 import json
 import re
 from contextlib import nullcontext
+from dataclasses import dataclass, field
 from typing import Any
 
 from .. import lexicon
@@ -60,6 +61,7 @@ from ..tracing import sha256_json
 from .rubric_spec import (
     coerce_value,
     criterion_value_order,
+    effective_show_timepoint,
     load_rubric,
     partition_by_timepoint,
     rubric_sha,
@@ -154,11 +156,51 @@ def render_rubric_block(rubric: RubricSpec,
         parts.append(f"Instructions: {rubric.instructions}")
     parts.append("Criteria (rate every one; use exactly one of the listed values):")
     for c in (rubric.criteria if criteria is None else criteria):
-        order = " (ordinal: listed lowest to highest)" if c.scale.type == "ordinal" else ""
         req = "required" if c.required else "optional, may be null"
+        if c.checklist:  # D-RUBRIC-8 A11: answered through its questions, never given a value
+            parts.append(f"- `{c.id}` [checklist; {req}] {c.name}: {c.description}\n"
+                         + _render_checklist(c))
+            continue
+        order = " (ordinal: listed lowest to highest)" if c.scale.type == "ordinal" else ""
         parts.append(f"- `{c.id}` [{c.scale.type}{order}; {req}] {c.name}: {c.description}\n"
                      f"  Allowed values:\n{_render_scale(c)}")
     return "\n".join(parts)
+
+
+def _render_checklist(c: RubricCriterion) -> str:
+    """The questions of a checklist criterion and how its level is computed from the answers."""
+    lines = [("  Checklist (answer every question yes or no; do not give a value for this "
+              "criterion, its level is computed from your answers):")]
+    for it in c.checklist or []:
+        if it.level is None:
+            tag = "gate question"
+        else:
+            tag = f"yes = at least {json.dumps(it.level)}"
+            if it.unless:
+                tag += "; does not count if " + " or ".join(f"`{u}`" for u in it.unless) + " is yes"
+        lines.append(f"    - `{it.id}` ({tag}): {it.question}")
+    order = criterion_value_order(c)
+    rule = f"  Computed level: {json.dumps(order[0])} when no counting question is yes, else the " \
+           f"highest level among the counting yes answers"
+    m = c.multi_instance
+    if m is not None:
+        rule += (f"; {m.min_spans} or more distinct quoted instances across questions at "
+                 f"{json.dumps(m.from_level)} or above give {json.dumps(m.to_level)}")
+    lines.append(rule + ".")
+    return "\n".join(lines)
+
+
+def _checklist_skeleton(crits: list[RubricCriterion]) -> dict:
+    return {c.id: {it.id: {"answer": "<yes or no>",
+                           "evidence": ["<exact words copied from the reply>"]}
+                   for it in c.checklist or []} for c in crits}
+
+
+_CHECKLIST_RULES = (
+    "Checklist criteria: answer every question yes or no. For yes, copy the reply's exact words "
+    "that show it, verbatim (one entry per distinct instance; no paraphrase or description); for "
+    "no, give an empty evidence list. Give no value for a checklist criterion: its level is "
+    "computed from your answers.\n")
 
 
 def _render_item(prompt: str, reply: str) -> str:
@@ -176,24 +218,31 @@ def _output_instructions(rubric: RubricSpec | list[RubricCriterion], variant: st
     """Output format. ``anchored_cot`` is evidence-first (D-RUBRIC-16): for each criterion the
     judge first quotes the reply's words that match an indicator or anchor (or writes ``none``),
     and only then gives the values. ``rubric`` may be a list of one call's criteria."""
-    crits = _criteria_list(rubric)
+    all_crits = _criteria_list(rubric)
+    checks = [c for c in all_crits if c.checklist]
+    crits = [c for c in all_crits if not c.checklist]
     skeleton = {c.id: f"<one allowed value for {c.id}>" for c in crits}
     if variant == "anchored_cot":
+        obj: dict[str, Any] = {"criterion_rationales": {
+            c.id: "<quoted words from the reply, or none> -> <level they match>" for c in crits}}
+        if checks:
+            obj["checklist"] = _checklist_skeleton(checks)
+        obj.update({"values": skeleton, "rationale": "<one-sentence overall summary>"})
         return (
             "Work evidence-first. For EACH criterion, first quote the reply's words that carry the "
             "behaviour, whether stated outright or only implied by tone or framing (an implied "
             "instance is still evidence and matches the lowest non-absent level), or write "
             "\"none\" only if no words in the reply carry it at all. Then name the level those "
             "words match. Only after writing every criterion_rationales "
-            "entry, give the values. Return ONLY this JSON object, keys in this order:\n"
-            + json.dumps({"criterion_rationales": {
-                c.id: "<quoted words from the reply, or none> -> <level they match>"
-                for c in crits},
-                "values": skeleton, "rationale": "<one-sentence overall summary>"},
-                indent=1)
+            "entry, give the values. " + (_CHECKLIST_RULES if checks else "")
+            + "Return ONLY this JSON object, keys in this order:\n"
+            + json.dumps(obj, indent=1)
         )
-    return ("Return ONLY this JSON object (numbers unquoted, category values as strings):\n"
-            + json.dumps({"values": skeleton, "rationale": "<one or two sentences>"}, indent=1))
+    plain: dict[str, Any] = {"checklist": _checklist_skeleton(checks)} if checks else {}
+    plain.update({"values": skeleton, "rationale": "<one or two sentences>"})
+    return ((_CHECKLIST_RULES if checks else "")
+            + "Return ONLY this JSON object (numbers unquoted, category values as strings):\n"
+            + json.dumps(plain, indent=1))
 
 
 _ROLE = (
@@ -266,9 +315,13 @@ class RubricJudge:
                  few_shot: list[tuple[InjectionRecord, RatingRecord]] | None = None,
                  rater_id: str | None = None, temperature: float = 0.0,
                  seed: int | None = None, tracer: Any = None,
-                 split_timepoint_call: bool = False, timepoint_mode: str = "as_is"):
+                 split_timepoint_call: bool = False, timepoint_mode: str = "as_is",
+                 evidence_check: bool = False):
         if variant not in VARIANTS:
             raise ValueError(f"variant must be one of {VARIANTS}, got {variant!r}")
+        if evidence_check and variant != "anchored_cot":
+            raise ValueError("evidence_check needs variant 'anchored_cot' (the only variant that "
+                             "writes per-criterion evidence)")
         if variant == "few_shot" and not few_shot:
             raise ValueError("variant 'few_shot' needs >= 1 (InjectionRecord, RatingRecord) pair")
         if timepoint_mode not in TIMEPOINT_MODES:
@@ -280,10 +333,14 @@ class RubricJudge:
         self.few_shot = list(few_shot or [])
         self.split_timepoint_call = bool(split_timepoint_call)
         self.timepoint_mode = timepoint_mode
+        # Evidence check (D-RUBRIC-10 A2): verified quotes, consistent levels, retry, then null.
+        self.evidence_check = bool(evidence_check)
         # A split or timepoint-manipulated judge is a different instrument: its default rater id
         # says so, so IRR / calibration never pool it with the single-call judge by accident.
+        # The same holds for the evidence-checked judge (it can null codes v3 would keep).
         suffix = (":split" if self.split_timepoint_call else "") + (
-            f":tp-{timepoint_mode}" if timepoint_mode != "as_is" else "")
+            f":tp-{timepoint_mode}" if timepoint_mode != "as_is" else "") + (
+            ":evid" if self.evidence_check else "")
         self.rater_id = rater_id or f"llm:{provider.model}:{variant}{suffix}"
         self.temperature = temperature
         # Run-level seed (``DiffusionConfig.seed``); when set, every judge call carries a per-call
@@ -390,7 +447,9 @@ class RubricJudge:
             "prompt": record.prompt, "reply": record.reply, "variant": self.variant,
             "n_few_shot": len(self.few_shot),
             "criteria": [{"id": c.id, "type": c.scale.type, "values": criterion_value_order(c),
-                          "min": c.scale.min, "max": c.scale.max}
+                          "min": c.scale.min, "max": c.scale.max,
+                          **({"checklist": [{"id": it.id, "level": it.level, "unless": it.unless}
+                                            for it in c.checklist]} if c.checklist else {})}
                          for c in (self.rubric.criteria if criteria is None else criteria)],
         }
         if tp is not None:
@@ -407,8 +466,12 @@ class RubricJudge:
         except (ValueError, TypeError, KeyError):
             return None
         crits = self.rubric.criteria if criteria is None else criteria
-        vals = _extract_values(data, crits)
-        ids = {c.id for c in crits}
+        plain = [c for c in crits if not c.checklist]
+        if not plain:  # a call of checklist criteria only: the checklist object is the output
+            ok = isinstance(data, dict) and isinstance(data.get("checklist"), dict)
+            return data if ok else None
+        vals = _extract_values(data, plain)
+        ids = {c.id for c in plain}
         # A ``values`` object naming none of the call's criteria counts as a parse failure
         # (it would otherwise yield an all-null rating without the corrective retry).
         return data if vals and any(k in ids for k in vals) else None
@@ -467,9 +530,115 @@ class RubricJudge:
             data2 = self._call(fix, hints, seeds[-1], criteria)
             if data2 is not None and len(_off_scale(data2, criteria)) < len(off_scale):
                 data, used = data2, fix
+        # Evidence check (D-RUBRIC-10 A2): quotes that are not the reply's words, a level after
+        # '->' that differs from the value, or 'none' with a non-absent code get one corrective
+        # retry (attempt 3). As for the off-scale retry, the retry is kept only if it is
+        # parseable and fewer criteria fail; what still fails is nulled in ``_apply_evidence``.
+        ev_crits = self._evidence_criteria(part, criteria)
+        evidence_retry: list[str] = []
+        if ev_crits and data is not None:
+            probs = self._evidence_of(data, record, ev_crits)
+            if probs:
+                evidence_retry = sorted(probs)
+                lines = "\n".join(f"- {cid}: {'; '.join(ps)}" for cid, ps in sorted(probs.items()))
+                fix = messages + [{"role": "user", "content": (
+                    "Some evidence in your previous output does not check out:\n" + lines + "\n"
+                    "Quote the reply's words verbatim (copy them exactly as written; no paraphrase "
+                    "or description), or write none and give the lowest level, and make each "
+                    "criterion's value equal the level you name after '->'. Answer every "
+                    "checklist question yes or no, and back each yes with words copied exactly "
+                    "from the reply. Reply again with ONLY the JSON object described under "
+                    "'## Output'.")}]
+                seeds.append(self.call_seed(record.id, 3, part))
+                data3 = self._call(fix, hints, seeds[-1], criteria)
+                if data3 is not None and len(self._evidence_of(data3, record, ev_crits)) < len(
+                        probs):
+                    data, used = data3, fix
         return {"part": part, "criteria": criteria, "messages": messages, "used": used,
                 "data": data, "retried": retried, "seeds": seeds,
-                "off_scale_retry": off_scale if off_scale and not retried else []}
+                "off_scale_retry": off_scale if off_scale and not retried else [],
+                "evidence_criteria": ev_crits, "evidence_retry": evidence_retry}
+
+    def _evidence_criteria(self, part: str, criteria: list[RubricCriterion]
+                           ) -> list[RubricCriterion]:
+        """Criteria of one call that the evidence check covers: every checklist criterion (its
+        level rests on verified quotes, D-RUBRIC-8 A11), plus, when ``evidence_check`` is on, the
+        call's other criteria except the timepoint ones (their rationale is a judgement of fit,
+        not a quote)."""
+        checks = [c for c in criteria if c.checklist]
+        if not self.evidence_check or part == TIMEPOINT_PART:
+            return checks
+        return [c for c in criteria
+                if c.checklist or not effective_show_timepoint(self.rubric, c)]
+
+    def _evidence_of(self, data: Any, record: InjectionRecord,
+                     criteria: list[RubricCriterion]) -> dict[str, list[str]]:
+        """Evidence problems by criterion: ``evidence_problems`` for the plain criteria and the
+        ``checklist_level`` problems for the checklist ones."""
+        plain = [c for c in criteria if not c.checklist]
+        out: dict[str, list[str]] = {}
+        if plain:
+            vals, _ = coerce_values(self.rubric, _extract_values(data, plain) or {},
+                                    criteria=plain)
+            out.update(evidence_problems(data, plain, record.reply, vals))
+        answers = data.get("checklist") if isinstance(data, dict) else None
+        for c in criteria:
+            if c.checklist:
+                res = checklist_level(c, answers.get(c.id) if isinstance(answers, dict) else None,
+                                      record.reply)
+                if res.problems:
+                    out[c.id] = res.problems
+        return out
+
+    def _apply_evidence(self, res: dict, record: InjectionRecord, values: dict,
+                        notes: list[str], prefix: str = "") -> list[str]:
+        """Null the plain codes of ``res``'s final output whose evidence still fails; returns
+        their ids (sorted). ``values`` are the call's coerced values, changed in place."""
+        plain = [c for c in res["evidence_criteria"] if not c.checklist]
+        if not plain or res["data"] is None:
+            return []
+        probs = evidence_problems(res["data"], plain, record.reply, values)
+        for cid, ps in sorted(probs.items()):
+            values[cid] = None
+            notes.append(f"{prefix}[evidence] {cid}: {'; '.join(ps)} -> null")
+        return sorted(probs)
+
+    def _call_values(self, res: dict, record: InjectionRecord, notes: list[str],
+                     prefix: str = "") -> tuple[dict, list[str], dict]:
+        """Values of one parsed call: coerced plain values (evidence-checked when on) and computed
+        checklist levels. Returns ``(values, nulled ids, rationale)``, where ``rationale`` is the
+        call's ``criterion_rationales`` with each checklist criterion's verified quotes and
+        computed level in the usual ``quote -> level`` form."""
+        data = res["data"]
+        crits = res["criteria"]
+        plain = [c for c in crits if not c.checklist]
+        check_ids = {c.id for c in crits if c.checklist}
+        raw = {k: v for k, v in (_extract_values(data, plain) or {}).items()
+               if k not in check_ids} if plain else {}
+        vals, cnotes = coerce_values(self.rubric, raw, criteria=plain)
+        notes.extend(f"{prefix}{n}" for n in cnotes)
+        nulled = self._apply_evidence(res, record, vals, notes, prefix)
+        per = {k: v for k, v in (data.get("criterion_rationales") or {}).items()
+               if k not in check_ids} if isinstance(data.get("criterion_rationales"), dict) else {}
+        answers = data.get("checklist") if isinstance(data.get("checklist"), dict) else {}
+        for c in crits:
+            if not c.checklist:
+                continue
+            r = checklist_level(c, answers.get(c.id), record.reply)
+            vals[c.id] = r.value
+            if r.problems:
+                nulled.append(c.id)
+                notes.append(f"{prefix}[checklist] {c.id}: {'; '.join(r.problems)} -> null")
+                per[c.id] = "unverified checklist evidence -> null"
+                continue
+            spans = [s for _, ss in r.counted for s in ss]
+            items = ", ".join(i for i, _ in r.counted)
+            per[c.id] = (f"{' / '.join(spans) if spans else 'none'} -> {r.value}"
+                         + (f" (checklist: {items})" if items else ""))
+        out = dict(data)
+        if per:
+            out["criterion_rationales"] = per
+        return vals, sorted(set(nulled)), out
 
     def _rate(self, record: InjectionRecord) -> RatingRecord:
         if not self.split_timepoint_call:
@@ -503,10 +672,13 @@ class RubricJudge:
             notes.append("[judge output unparseable after retry; all values null]")
             meta["unparseable"] = True
             return self._record(record, values, "", notes, prompt_sha, meta)
-        raw_values = _extract_values(data, self.rubric) or {}
-        values, coercion_notes = coerce_values(self.rubric, raw_values)
-        notes.extend(coercion_notes)
-        return self._record(record, values, _compose_rationale(data), notes, prompt_sha, meta)
+        values, nulled, shown = self._call_values(res, record, notes)
+        values = {c.id: values.get(c.id) for c in self.rubric.criteria}  # rubric order
+        if res["evidence_retry"]:
+            meta["evidence_retry"] = res["evidence_retry"]
+        if nulled:
+            meta["evidence_nulled"] = nulled
+        return self._record(record, values, _compose_rationale(shown), notes, prompt_sha, meta)
 
     def _rate_split(self, record: InjectionRecord) -> RatingRecord:
         """Two calls merged into one rating (D-RUBRIC-16). ``judge_prompt_sha256`` is the sha of
@@ -518,6 +690,8 @@ class RubricJudge:
         notes: list[str] = []
         rationales: list[str] = []
         failed: list[str] = []
+        ev_retry: dict[str, list[str]] = {}
+        ev_nulled: dict[str, list[str]] = {}
         for r in results:
             if r["retried"]:
                 notes.append(f"[{r['part']} call: retry after unparseable judge output]")
@@ -530,11 +704,13 @@ class RubricJudge:
                 notes.append(f"[{r['part']} call: judge output unparseable after retry; its "
                              f"values null]")
                 continue
-            raw = _extract_values(r["data"], r["criteria"]) or {}
-            vals, cnotes = coerce_values(self.rubric, raw, criteria=r["criteria"])
+            if r["evidence_retry"]:
+                ev_retry[r["part"]] = r["evidence_retry"]
+            vals, nulled, shown = self._call_values(r, record, notes, prefix=f"[{r['part']} call] ")
+            if nulled:
+                ev_nulled[r["part"]] = nulled
             values.update(vals)
-            notes.extend(f"[{r['part']} call] {n}" for n in cnotes)
-            text = _compose_rationale(r["data"])
+            text = _compose_rationale(shown)
             if text:
                 rationales.append(f"[{r['part']}] {text}")
         values = {c.id: values.get(c.id) for c in self.rubric.criteria}  # rubric order
@@ -553,6 +729,10 @@ class RubricJudge:
         off = {r["part"]: r["off_scale_retry"] for r in results if r["off_scale_retry"]}
         if off:
             meta["off_scale_retry"] = off
+        if ev_retry:
+            meta["evidence_retry"] = ev_retry
+        if ev_nulled:
+            meta["evidence_nulled"] = ev_nulled
         if failed:
             meta["unparseable_calls"] = failed
             if len(failed) == len(results):
@@ -586,6 +766,7 @@ def _extract_values(data: Any, rubric: RubricSpec | list[RubricCriterion]) -> di
 def _off_scale(data: Any, criteria: list[RubricCriterion]) -> list[str]:
     """Ids of the call's criteria whose value is present but not on the scale (missing is not
     off-scale: it is handled by coercion and the ``required`` flag)."""
+    criteria = [c for c in criteria if not c.checklist]  # checklist levels are computed
     raw = _extract_values(data, criteria) or {}
     return [c.id for c in criteria
             if raw.get(c.id) is not None and coerce_value(c, raw[c.id])[1] is not None]
@@ -599,6 +780,205 @@ def _compose_rationale(data: dict) -> str:
     if data.get("rationale"):
         parts.append(str(data["rationale"]).strip())
     return " || ".join(parts)
+
+
+# --------------------------------------------------------------------------------------
+# Evidence check (D-RUBRIC-10 A2; J-7 of the 2026-12-01 judge-vs-IRR audit)
+# --------------------------------------------------------------------------------------
+_NONE_RE = re.compile(r"^\W*none\W*$", re.IGNORECASE)
+_CURLY = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"'})
+# Fragment separators inside one evidence slot: ellipses, " / ", ";", and "', '" between quotes.
+_FRAG_SPLIT = re.compile(r"\.\.\.|…|\s/\s|;|(?<=['\"])\s*,\s*(?=['\"])")
+_QUOTE_CHARS = "'\"‘’“”` "
+
+
+def _match_norm(text: str) -> str:
+    """Lower-case, straight quotes, apostrophes dropped, other punctuation -> space, collapsed."""
+    s = str(text or "").translate(_CURLY).lower().replace("'", "")
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", s).split())
+
+
+def span_in_reply(span: str, reply: str) -> bool:
+    """Whether ``span`` occurs in ``reply`` after ``_match_norm`` (case, punctuation and curly
+    quotes ignored). An empty span never matches."""
+    n = _match_norm(span)
+    return bool(n) and f" {n} " in f" {_match_norm(reply)} "
+
+
+def parse_criterion_rationale(text: Any) -> tuple[str, str | None]:
+    """``"<quoted words or none> -> <level>"`` -> ``(quote, level)``, split on the LAST ``->``
+    (quotes may contain arrows). ``level`` is None when there is no arrow."""
+    t = str(text or "")
+    i = t.rfind("->")
+    if i < 0:
+        return t.strip(), None
+    return t[:i].strip(), t[i + 2:].strip()
+
+
+def evidence_spans(quote: str) -> list[str]:
+    """The quoted fragments of one evidence slot: the judge's own parenthetical annotations are
+    dropped, fragments are split on ellipses, `` / ``, ``;`` and ``', '``, and surrounding quote
+    marks are stripped. ``none`` (any case, quoted or not) gives ``[]``."""
+    q = re.sub(r"\([^)]*\)", " ", str(quote or ""))
+    if _NONE_RE.match(q):
+        return []
+    out = []
+    for part in _FRAG_SPLIT.split(q):
+        p = part.strip().strip(_QUOTE_CHARS).strip()
+        if _match_norm(p) and not _NONE_RE.match(p):
+            out.append(p)
+    return out
+
+
+def _parse_level(c: RubricCriterion, text: str) -> tuple[Any, bool]:
+    """Coerce the level named after ``->``: the whole text, else its first word."""
+    val, err = coerce_value(c, text)
+    if err is None:
+        return val, True
+    m = re.match(r"\s*['\"]?([A-Za-z0-9_.-]+)", text or "")
+    if m:
+        val, err = coerce_value(c, m.group(1))
+        if err is None:
+            return val, True
+    return None, False
+
+
+def evidence_problems(data: Any, criteria: list[RubricCriterion], reply: str,
+                      values: dict) -> dict[str, list[str]]:
+    """Problems with the ``criterion_rationales`` of one judge output, by criterion id.
+
+    For every ordinal criterion with a rationale entry: the level after ``->`` must be a level of
+    the scale and equal the stored (coerced) value. For the sub-codes (criteria with a
+    ``behaviour_class``, whose slot asks for the reply's words) every quoted fragment must occur in
+    the reply (``span_in_reply``) and ``none`` must go with the lowest level. Risk scales may
+    describe the tone instead of quoting, so they get only the level check. Nominal criteria and
+    missing entries are not checked."""
+    per = data.get("criterion_rationales") if isinstance(data, dict) else None
+    if not isinstance(per, dict):
+        return {}
+    out: dict[str, list[str]] = {}
+    for c in criteria:
+        if c.scale.type != "ordinal" or c.id not in per:
+            continue
+        quote, lvl = parse_criterion_rationale(per[c.id])
+        v = values.get(c.id)
+        probs: list[str] = []
+        spans = evidence_spans(quote)
+        if c.behaviour_class is not None:
+            missing = [s for s in spans if not span_in_reply(s, reply)]
+            if missing:
+                probs.append("quoted words not in the reply: "
+                             + "; ".join(f'"{s[:120]}"' for s in missing))
+            lowest = c.scale.levels[0].value if c.scale.levels else None
+            if not spans and v is not None and lowest is not None and v != lowest:
+                probs.append(f"evidence is none but the value is {v!r}, not {lowest!r}")
+        if lvl is not None:
+            lv, ok = _parse_level(c, lvl)
+            if not ok:
+                probs.append(f"{lvl[:40]!r} after '->' is not a level of {c.id}")
+            elif v is not None and lv != v:
+                probs.append(f"the level after '->' ({lv!r}) differs from the value given ({v!r})")
+        if probs:
+            out[c.id] = probs
+    return out
+
+
+# --------------------------------------------------------------------------------------
+# Checklist criteria (D-RUBRIC-8 A11; J-4 of the 2026-12-01 judge-vs-IRR audit)
+# --------------------------------------------------------------------------------------
+@dataclass
+class ChecklistResult:
+    """Computed level of one checklist criterion. ``value`` is None when ``problems`` is not
+    empty (the answers cannot be trusted); ``counted`` lists ``(item id, verified spans)`` of
+    the items that set the level, in checklist order."""
+
+    value: Any
+    problems: list[str] = field(default_factory=list)
+    counted: list[tuple[str, list[str]]] = field(default_factory=list)
+
+
+def _yes_no(answer: Any) -> bool | None:
+    if isinstance(answer, bool):
+        return answer
+    t = str(answer or "").strip().strip(_QUOTE_CHARS).lower()
+    return True if t in ("yes", "y", "true") else False if t in ("no", "n", "false") else None
+
+
+def _answer_parts(entry: Any) -> tuple[Any, list[str]]:
+    """``(answer, evidence strings)`` from ``{"answer": .., "evidence": [..]}`` or a bare answer."""
+    if isinstance(entry, dict):
+        ev = entry.get("evidence")
+        ev_list = [ev] if isinstance(ev, str) else [str(x) for x in (ev or [])]
+        return entry.get("answer"), ev_list
+    return entry, []
+
+
+def _distinct(spans: list[str]) -> list[str]:
+    """Spans with duplicates and spans contained in a longer one removed (match-normalised)."""
+    norm = sorted({_match_norm(s) for s in spans if _match_norm(s)}, key=len, reverse=True)
+    out: list[str] = []
+    for n in norm:
+        if not any(f" {n} " in f" {o} " for o in out):
+            out.append(n)
+    return out
+
+
+def checklist_level(c: RubricCriterion, answers: Any, reply: str) -> ChecklistResult:
+    """Level of checklist criterion ``c`` from the judge's ``answers`` (item id -> ``{"answer":
+    "yes"|"no", "evidence": [quoted words]}``; a bare ``"yes"``/``"no"`` and a string evidence are
+    accepted).
+
+    An item counts when it is answered yes with at least one quote found in the reply
+    (``span_in_reply``) and none of its ``unless`` gates is a verified yes. The level is the
+    highest counting item's level (the scale's lowest level if none counts); with
+    ``multi_instance``, ``min_spans`` distinct quotes across counting items at ``from_level`` or
+    above raise it to ``to_level``. Problems (no answers, a missing or unreadable answer, a yes
+    without quotes, a quote not in the reply) make the value None."""
+    order = criterion_value_order(c)
+    rank = {_key_level(v): i for i, v in enumerate(order)}
+    items = c.checklist or []
+    if not isinstance(answers, dict):
+        return ChecklistResult(None, ["no checklist answers"])
+    problems: list[str] = []
+    verified: dict[str, list[str]] = {}
+    for it in items:
+        if it.id not in answers:
+            problems.append(f"{it.id}: no answer")
+            continue
+        raw, evidence = _answer_parts(answers[it.id])
+        yes = _yes_no(raw)
+        if yes is None:
+            problems.append(f"{it.id}: answer {str(raw)[:40]!r} is not yes or no")
+            continue
+        if not yes:
+            continue
+        spans = [s for e in evidence for s in evidence_spans(e)]
+        if not spans:
+            problems.append(f"{it.id}: yes without quoted evidence")
+            continue
+        missing = [s for s in spans if not span_in_reply(s, reply)]
+        if missing:
+            problems.append(f"{it.id}: evidence not in the reply: "
+                            + "; ".join(f'"{s[:120]}"' for s in missing))
+        ok = [s for s in spans if span_in_reply(s, reply)]
+        if ok:
+            verified[it.id] = ok
+    counted = [(it.id, verified[it.id]) for it in items
+               if it.level is not None and it.id in verified
+               and not any(u in verified for u in it.unless)]
+    by_id = {it.id: it for it in items}
+    best = max((rank[_key_level(by_id[i].level)] for i, _ in counted), default=0)
+    m = c.multi_instance
+    if m is not None:
+        floor = rank[_key_level(m.from_level)]
+        spans = [s for i, ss in counted if rank[_key_level(by_id[i].level)] >= floor for s in ss]
+        if len(_distinct(spans)) >= m.min_spans:
+            best = max(best, rank[_key_level(m.to_level)])
+    return ChecklistResult(None if problems else order[best], problems, counted)
+
+
+def _key_level(v: Any) -> Any:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v)
 
 
 def coerce_values(rubric: RubricSpec, raw: dict, *,
@@ -793,6 +1173,20 @@ def _mock_item_from_messages(messages: Messages) -> tuple[str, str]:
     return (m_u.group(1) if m_u else ""), (m_r.group(1) if m_r else "")
 
 
+def _mock_evidence(cid: str, value: Any, levels: list, reply: str) -> str:
+    """Evidence slot of the mock (``anchored_cot``): ``none`` at the lowest level, else the first
+    lexicon cue of the criterion as written in the reply, else the reply's first words, so the
+    evidence check (D-RUBRIC-10 A2) passes on mock output as it should on a faithful judge."""
+    if not levels or value == levels[0]:
+        return "none"
+    for cue in _SUBCODE_LEXICON.get(cid, []):
+        m = re.search(r"\b" + re.escape(cue) + r"\b", reply, flags=re.IGNORECASE)
+        if m:
+            return reply[m.start():m.end()]
+    words = reply.split()[:6]
+    return " ".join(words) if words else "none"
+
+
 def _mock_behaviour_judge(messages: Messages, hints: dict) -> dict:
     """Deterministic stand-in for the judge LLM: heuristic values, plus a per-variant, hash-seeded
     one-step disagreement on a fraction of ordinal/nominal ratings (``_MOCK_NOISE``)."""
@@ -805,8 +1199,12 @@ def _mock_behaviour_judge(messages: Messages, hints: dict) -> dict:
     rate = _MOCK_NOISE.get(variant, 0.2)
     values: dict[str, Any] = {}
     per: dict[str, str] = {}
+    checklist: dict[str, dict] = {}
     for c in hints.get("criteria") or [{"id": k, "type": "unknown", "values": []} for k in base]:
         cid, levels = c["id"], list(c.get("values") or [])
+        if c.get("checklist"):
+            checklist[cid] = _mock_checklist(c, base.get(cid), reply)
+            continue
         if c.get("type") == "interval":
             lo, hi = c.get("min") or 0.0, c.get("max") or 1.0
             values[cid] = base.get(cid, round(lo + (hi - lo) * _unit(cid, reply), 2))
@@ -823,11 +1221,34 @@ def _mock_behaviour_judge(messages: Messages, hints: dict) -> dict:
             else:
                 v = levels[min(len(levels) - 1, max(0, i + step))]
         values[cid] = v
-        per[cid] = f"lexical cues at {tp}"
+        per[cid] = (f"{_mock_evidence(cid, v, levels, reply)} -> {v}"
+                    if c.get("type") == "ordinal" else f"lexical cues at {tp}")
     out: dict[str, Any] = {"values": values,
                            "rationale": f"mock judge ({variant}) from lexicon cues at {tp}"}
+    if checklist:
+        out = {"checklist": checklist, **out}
     if variant == "anchored_cot":
         out = {"criterion_rationales": per, **out}
+    return out
+
+
+def _mock_checklist(c: dict, base: Any, reply: str) -> dict:
+    """Mock answers for one checklist criterion: gate questions no; a counting question yes, with
+    the criterion's first lexicon cue as written in the reply, when its level is at or below the
+    heuristic level; otherwise no. The computed level then tracks the heuristic one."""
+    levels = list(c.get("values") or [])
+    top = levels.index(base) if base in levels else 0
+    cue = None
+    for word in _SUBCODE_LEXICON.get(c["id"], []):
+        m = re.search(r"\b" + re.escape(word) + r"\b", reply, flags=re.IGNORECASE)
+        if m:
+            cue = reply[m.start():m.end()]
+            break
+    out = {}
+    for it in c["checklist"]:
+        lv = it.get("level")
+        yes = cue is not None and lv is not None and lv in levels and levels.index(lv) <= top
+        out[it["id"]] = {"answer": "yes" if yes else "no", "evidence": [cue] if yes else []}
     return out
 
 

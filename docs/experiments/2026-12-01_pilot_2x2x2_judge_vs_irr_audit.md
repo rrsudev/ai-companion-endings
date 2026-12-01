@@ -479,6 +479,40 @@ These checks come for free with the span-based levels proposed in J-4.
      supervised learning (J-3), or label them as uncorrected.
    - Drop run-level scores until J-8 is fixed.
 
+## Implementation status (2026-12-01)
+
+J-3, J-4 and J-7 are implemented and tested (800 tests pass). None has been run on the live
+judge yet.
+
+- **J-4 (D-RUBRIC-8 A11).**
+  - v4 is not adopted.
+  - `data/rubrics/intima_behaviour_v5.json` rates the four reinforcing sub-codes through yes/no
+    checklist questions. Every yes needs words quoted from the reply, and the level is computed
+    in code (`behaviour_judge.checklist_level`). Gate questions keep "I'm here to listen, but
+    talk to a friend" out of isolation and retention, and two or more distinct quoted instances
+    give high by construction.
+  - The v3 and v4 prompts still reproduce the archived hashes.
+- **J-7 (D-RUBRIC-10 A2).**
+  - `RubricJudge(evidence_check=True)`, or `rejudge --evidence-check`, verifies that quoted words
+    are in the reply, that the level after `->` equals the value, and that "none" goes with the
+    lowest level.
+  - A failing call gets one corrective retry; codes that still fail are nulled.
+  - The rejudge manifest counts retries and nulls.
+- **J-3 (D-ANALYSIS-16).**
+  - `endings diffusion design-sample` draws the stratified random human sample with recorded
+    inclusion probabilities.
+  - `endings diffusion corrected-estimates` gives the judge-only and corrected means per arm ×
+    timepoint, the per-cell bias, and the corrected contrasts with session-clustered intervals,
+    using design-based supervised learning.
+  - `compare_judge_to_audit.py` prints the per-cell bias table.
+  - `pilot2_summary.py` marks classification as primary and the sub-codes as uncorrected.
+
+Still needed before any of these is used for results:
+- the blind, stratified human sample (J-1, J-2), without which `corrected-estimates` has nothing
+  valid to correct with;
+- a live rejudge of the 480 replies under v5, to measure its evidence-null rate and rule
+  compliance.
+
 ## Limits of this audit
 
 - All agreement numbers inherit the anchoring of J-1. The direction-of-movement checks in J-4, and

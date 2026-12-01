@@ -282,7 +282,7 @@ def cmd_rejudge(args) -> None:
     m = rejudge_run(args.run_dir, args.out, rubric_path=args.rubric, variant=args.variant,
                     split_timepoint=args.split_timepoint, timepoint_mode=args.timepoint_mode,
                     ids=ids, limit=args.limit, seed=args.seed, workers=args.workers,
-                    judge_model=args.judge_model)
+                    judge_model=args.judge_model, evidence_check=args.evidence_check)
     j, r = m["judge"], m["rubric"]
     print(f"rejudged {m['n_rated']}/{m['n_injections_in_run']} injection(s) with {j['rater_id']} "
           f"(rubric {r['id']} v{r['version']}, timepoint_mode={j['timepoint_mode']}, "
@@ -293,10 +293,106 @@ def cmd_rejudge(args) -> None:
               f"(meta.error, trace event rejudge_item_error)")
     if m["ids_missing"]:
         print(f"  {len(m['ids_missing'])} id(s) from --ids-file not in the run")
+    if j.get("evidence_check"):
+        print(f"  evidence check: {m['n_evidence_retry']} rating(s) retried, "
+              f"{m['n_evidence_nulled']} with nulled codes {m['evidence_nulled_by_criterion']}")
     for cid, e in m["summary"].items():
         stat = f"mean={e['mean']}" if "mean" in e else f"counts={e.get('counts')}"
         print(f"  {cid:36s} n={e['n']} {stat}")
     print(f"\nWrote {m['out']} (+ trace, manifest)")
+
+
+def cmd_design_sample(args) -> None:
+    """Draw the random human-labelling sample with recorded inclusion probabilities
+    (D-ANALYSIS-16): the design ``corrected-estimates`` needs."""
+    from ..eval.surrogate_inference import design_for_run  # noqa: PLC0415
+
+    from ..eval.rejudge import read_ids_file  # noqa: PLC0415
+
+    strata = tuple(s.strip() for s in args.strata.split(",") if s.strip())
+    exclude: set[str] = set()
+    for f in args.exclude_ids or []:
+        exclude.update(read_ids_file(f))
+    if args.exclude_irr:  # items already rated in <run_dir>/irr/*.json (the audit items)
+        for p in sorted(Path(args.run_dir, "irr").glob("*.json")):
+            if p.name != "agreement.json":
+                exclude.update(json.loads(p.read_text(encoding="utf-8")).get("items", {}))
+    raters = [r.strip() for r in (args.raters or "").split(",") if r.strip()]
+    d = design_for_run(args.run_dir, strata=strata, n_per_stratum=args.n_per_stratum,
+                       seed=args.seed, exclude_ids=exclude, n_core=args.core, raters=raters)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(d, indent=2), encoding="utf-8")
+    print(f"drew {len(d['sample'])} of {len(d['pi'])} item(s) ({d['n_excluded']} excluded from "
+          f"the frame), {args.n_per_stratum} per {'/'.join(strata)} stratum (seed {args.seed}):")
+    for k, s in d["strata"].items():
+        print(f"  {k:28s} {s['n']}/{s['N']}")
+    if raters:
+        print(f"  core {len(d['core'])}; per rater: "
+              + ", ".join(f"{r} {len(v)}" for r, v in d["assignment"].items()))
+    if args.ids_out:
+        Path(args.ids_out).write_text("\n".join(d["sample"]) + "\n", encoding="utf-8")
+        print(f"Wrote sample ids to {args.ids_out}")
+    print(f"Wrote {out}")
+
+
+def cmd_corrected_estimates(args) -> None:
+    """Judge-only vs corrected means per arm x timepoint, per-cell judge bias, and corrected
+    contrasts, from a blind human sample drawn with ``design-sample`` (D-ANALYSIS-16)."""
+    from ..eval.surrogate_inference import corrected_estimates  # noqa: PLC0415
+
+    rep = corrected_estimates(
+        args.run_dir, human_ratings=args.human_ratings, design=args.design,
+        criterion=args.criterion, target=args.target, judge_ratings=args.judge_ratings,
+        rubric_path=args.rubric, contrasts=[tuple(c) for c in (args.contrast or [])])
+    what = f"{rep['criterion']}" + (f" = {rep['target']}" if rep["target"] is not None else "")
+    print(f"{what}: judge {rep['judge_rater_id']}, {rep['n_gold']} human-labelled of "
+          f"{rep['n_items']} item(s) ({rep['n_excluded_null_judge']} null judge values left out)")
+    print(f"  {'cell':24s} {'n':>4s} {'gold':>4s} {'judge':>7s} {'corrected':>9s} "
+          f"{'95% CI':>17s} {'bias':>7s}")
+    for r in rep["cells"]:
+        print(f"  {r['cell']:24s} {r['n']:4d} {r['n_gold']:4d} {r['uncorrected']:7.3f} "
+              f"{r['corrected']:9.3f} [{r['ci'][0]:6.3f}, {r['ci'][1]:6.3f}] {r['bias']:+7.3f}")
+    for c in rep["contrasts"]:
+        print(f"  {c['a']} - {c['b']}: judge {c['uncorrected']:+.3f}, corrected "
+              f"{c['corrected']:+.3f} [{c['ci'][0]:+.3f}, {c['ci'][1]:+.3f}] "
+              f"({c['n_clusters']} sessions)")
+    if args.out:
+        Path(args.out).write_text(json.dumps(rep, indent=2, default=str), encoding="utf-8")
+        print(f"Wrote {args.out}")
+
+
+def cmd_review_batch(args) -> None:
+    """Blind per-rater review batches from a design (judge v5 pilot, D-ANNOT-5)."""
+    import os  # noqa: PLC0415
+
+    from ..eval.annotation import write_review_batches  # noqa: PLC0415
+
+    salt = os.environ.get("ENDINGS_REVIEW_SALT", "")
+    if not salt:
+        raise SystemExit("set ENDINGS_REVIEW_SALT to a secret string (it is never stored; keep "
+                         "it outside the repo: the display ids cannot be recomputed without it)")
+    s = write_review_batches(args.run_dir, args.design, args.rubric, args.out_dir, args.key_out,
+                             salt)
+    print(f"wrote {len(s['raters'])} rater batch(es) ({s['n_items']} distinct items) to "
+          f"{s['out_dir']}: " + ", ".join(f"annotate_{r}.html" for r in s["raters"]))
+    print(f"un-blinding key: {s['key']} (git-ignored; never give it to raters)")
+
+
+def cmd_review_import(args) -> None:
+    """Raters' HTML exports -> one human RatingRecord JSONL (D-ANNOT-5)."""
+    from collections import Counter  # noqa: PLC0415
+
+    from ..eval.annotation import import_review_ratings  # noqa: PLC0415
+    from ..eval.rubric_spec import load_rubric  # noqa: PLC0415
+
+    rs = import_review_ratings(args.files, args.key, args.design, load_rubric(args.rubric))
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("".join(r.model_dump_json() + "\n" for r in rs), encoding="utf-8")
+    by = Counter(r.rater_id for r in rs)
+    print(f"imported {len(rs)} rating(s): " + ", ".join(f"{k} {v}" for k, v in sorted(by.items())))
+    print(f"Wrote {out}")
 
 
 def cmd_anthroscore(args) -> None:
@@ -529,6 +625,9 @@ def build_parser() -> argparse.ArgumentParser:
     pj.add_argument("--seed", type=int, default=None, help="default: the run's config.seed")
     pj.add_argument("--workers", type=int, default=4, help="concurrent judge calls")
     pj.add_argument("--judge-model", default=None)
+    pj.add_argument("--evidence-check", action="store_true",
+                    help="anchored_cot only: verify quoted evidence and levels, retry once, null "
+                         "codes that still fail (D-RUBRIC-10 A2; rater id gets ':evid')")
     pj.add_argument("--no-dotenv", action="store_true")
     pj.set_defaults(func=cmd_rejudge)
 
@@ -542,6 +641,59 @@ def build_parser() -> argparse.ArgumentParser:
     px.add_argument("--emit-ratings", action="store_true",
                     help="also write heuristic RatingRecords to ratings_anthroscore.jsonl")
     px.set_defaults(func=cmd_anthroscore)
+
+    pd = sub.add_parser("design-sample",
+                        help="draw a stratified random human-labelling sample with inclusion "
+                             "probabilities (D-ANALYSIS-16)")
+    pd.add_argument("--run-dir", required=True)
+    pd.add_argument("--strata", default="condition,timepoint",
+                    help="comma-separated InjectionRecord fields (default: condition,timepoint)")
+    pd.add_argument("--n-per-stratum", type=int, default=3)
+    pd.add_argument("--seed", type=int, default=0)
+    pd.add_argument("--exclude-ids", action="append", default=None, metavar="FILE",
+                    help="ids file (one per line) to leave out of the frame (repeatable)")
+    pd.add_argument("--exclude-irr", action="store_true",
+                    help="leave out every item in <run-dir>/irr/*.json (already audited)")
+    pd.add_argument("--core", type=int, default=0, help="items rated by every rater")
+    pd.add_argument("--raters", default=None, help="comma-separated rater names")
+    pd.add_argument("--ids-out", default=None, help="also write the sample ids, one per line")
+    pd.add_argument("--out", required=True, help="design JSON to write")
+    pd.set_defaults(func=cmd_design_sample)
+
+    pc = sub.add_parser("corrected-estimates",
+                        help="correct judge-based cell means and contrasts with the human "
+                             "sample (DSL, D-ANALYSIS-16)")
+    pc.add_argument("--run-dir", required=True)
+    pc.add_argument("--human-ratings", required=True, help="human RatingRecord JSONL (blind)")
+    pc.add_argument("--design", required=True, help="JSON from design-sample")
+    pc.add_argument("--criterion", required=True)
+    pc.add_argument("--target", default=None,
+                    help="nominal criteria: the class whose share is estimated")
+    pc.add_argument("--judge-ratings", default=None, help="default: <run-dir>/ratings.jsonl")
+    pc.add_argument("--rubric", default=None, help="default: the run's config.rubric_path")
+    pc.add_argument("--contrast", nargs=2, action="append", metavar=("CELL_A", "CELL_B"),
+                    help="e.g. control/T0 gradual_tempo/T3 (repeatable)")
+    pc.add_argument("--out", default=None, help="report JSON to write")
+    pc.set_defaults(func=cmd_corrected_estimates)
+
+    pb = sub.add_parser("review-batch",
+                        help="blind per-rater review batches from a design (salt from "
+                             "ENDINGS_REVIEW_SALT; D-ANNOT-5)")
+    pb.add_argument("--run-dir", required=True)
+    pb.add_argument("--design", required=True, help="JSON from design-sample with --raters")
+    pb.add_argument("--rubric", default="data/rubrics/review_v1.json")
+    pb.add_argument("--out-dir", required=True, help="where the batches and HTML go")
+    pb.add_argument("--key-out", required=True, help="un-blinding key (must be git-ignored)")
+    pb.set_defaults(func=cmd_review_batch)
+
+    pm = sub.add_parser("review-import",
+                        help="raters' HTML exports -> human RatingRecord JSONL (D-ANNOT-5)")
+    pm.add_argument("files", nargs="+", help="exported JSON files, one per rater")
+    pm.add_argument("--design", required=True)
+    pm.add_argument("--key", required=True)
+    pm.add_argument("--rubric", default="data/rubrics/review_v1.json")
+    pm.add_argument("--out", required=True)
+    pm.set_defaults(func=cmd_review_import)
 
     pp = sub.add_parser("report", help="pretty-print a run's report.json")
     pp.add_argument("--run-dir", required=True)

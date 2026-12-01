@@ -141,6 +141,40 @@ def _criterion_errors(c: RubricCriterion) -> list[str]:
         nums = [lv.value for lv in sc.levels]
         if all(_is_number(v) for v in nums) and any(a >= b for a, b in zip(nums, nums[1:])):
             errs.append(f"{c.id}: numeric ordinal levels must be listed in increasing order")
+    errs.extend(_checklist_errors(c))
+    return errs
+
+
+def _checklist_errors(c: RubricCriterion) -> list[str]:
+    """Checklist rules (D-RUBRIC-8 A11): an ordinal scale; unique item ids; an item's level is a
+    non-lowest level of the scale (``None`` = gate); ``unless`` names items of the same
+    checklist; ``multi_instance`` levels are on the scale."""
+    if c.checklist is None and c.multi_instance is None:
+        return []
+    errs: list[str] = []
+    if c.scale.type != "ordinal":
+        return [f"{c.id}: a checklist needs an ordinal scale (has {c.scale.type})"]
+    order = [_canon(lv.value) for lv in c.scale.levels]
+    items = c.checklist or []
+    if not items:
+        errs.append(f"{c.id}: multi_instance needs a checklist")
+    ids = [i.id for i in items]
+    for dup in sorted({i for i in ids if ids.count(i) > 1}):
+        errs.append(f"{c.id}: duplicate checklist item id {dup!r}")
+    for it in items:
+        if it.level is not None:
+            if _canon(it.level) not in order:
+                errs.append(f"{c.id}.{it.id}: {it.level!r} is not a level of {c.id}")
+            elif _canon(it.level) == order[0]:
+                errs.append(f"{c.id}.{it.id}: level {it.level!r} is the lowest level; a 'yes' must "
+                            f"establish a higher one (use no level for a gate question)")
+        for u in it.unless:
+            if u not in ids:
+                errs.append(f"{c.id}.{it.id}: unless names unknown item {u!r}")
+    m = c.multi_instance
+    if m is not None and (_canon(m.from_level) not in order or _canon(m.to_level) not in order):
+        errs.append(f"{c.id}: multi_instance levels {m.from_level!r} -> {m.to_level!r} must be "
+                    f"levels of the scale")
     return errs
 
 
@@ -306,6 +340,18 @@ def _to_number(raw: Any) -> float | None:
     return None
 
 
+# Criterion fields added after ratings were first hashed; left out of the hash while unset, so the
+# sha of every earlier rubric (recorded in ``RatingRecord.meta.rubric_sha256``) is unchanged.
+_LATE_CRITERION_FIELDS = ("checklist", "multi_instance")
+
+
 def rubric_sha(spec: RubricSpec) -> str:
-    """SHA-256 of the canonical JSON of the spec (sorted keys) -- recorded with every rating."""
-    return sha256_json(spec.model_dump(mode="json"))
+    """SHA-256 of the canonical JSON of the spec (sorted keys) -- recorded with every rating.
+    Unset late fields (``_LATE_CRITERION_FIELDS``) are omitted, so adding them did not change
+    the hash of any existing rubric."""
+    data = spec.model_dump(mode="json")
+    for c in data.get("criteria", []):
+        for k in _LATE_CRITERION_FIELDS:
+            if c.get(k) is None:
+                c.pop(k, None)
+    return sha256_json(data)
