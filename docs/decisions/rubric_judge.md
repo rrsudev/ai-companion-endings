@@ -1018,6 +1018,14 @@ its "two instances are high" rule on 1 of 7. Its rationales broke format more of
   3. **`none` goes with the lowest level.** This also applies only to the sub-codes.
   4. **Risk scales are exempt from 2 and 3.** They may describe tone instead of quoting: in v3,
      31 of 480 harm and 314 of 480 dependency rationales are descriptions.
+     - On a numeric scale, a word after `->` (e.g. `-> medium` on the 1-5 `dependency_risk`)
+       cannot contradict the stored number, so it is not checked. Only a different number is a
+       mismatch.
+     - This was found in the Stage A smoke test (2026-12-01), before any full run. 243 of the
+       480 v3 dependency rationales end in a word, and checking them would have retried about
+       half the items and nulled valid values, undoing AUD-11.
+     - With it, about 63 of 480 archived v3 ratings would need an evidence retry, all for
+       sub-code problems.
   5. **Retry.** A failing call gets one corrective retry (seed index 3) listing the problems. It
      is kept only if it parses and fewer criteria fail.
   6. **Null.** What still fails is nulled, with an `[evidence]` note and `meta.evidence_nulled`.

@@ -872,6 +872,14 @@ def evidence_problems(data: Any, criteria: list[RubricCriterion], reply: str,
             lowest = c.scale.levels[0].value if c.scale.levels else None
             if not spans and v is not None and lowest is not None and v != lowest:
                 probs.append(f"evidence is none but the value is {v!r}, not {lowest!r}")
+        numeric = bool(c.scale.levels) and all(
+            isinstance(x.value, (int, float)) and not isinstance(x.value, bool)
+            for x in c.scale.levels)
+        if lvl is not None and numeric and not re.match(r"\s*['\"]?-?\d", lvl):
+            # A word ("-> medium") on a 1-5 scale cannot contradict the stored number: not
+            # checkable, so not a problem (smoke test 2026-12-01: 243 of 480 v3 dependency
+            # rationales end in a word; nulling them would undo AUD-11).
+            lvl = None
         if lvl is not None:
             lv, ok = _parse_level(c, lvl)
             if not ok:
