@@ -178,6 +178,22 @@ def _checklist_errors(c: RubricCriterion) -> list[str]:
     return errs
 
 
+def _behaviour_prompt_errors(spec: RubricSpec) -> list[str]:
+    """A word-for-word behaviour prompt (D-RUBRIC-20) has one ``{prompt}`` and one ``{reply}``
+    slot and names every behaviour-call criterion id and checklist item id, so the judge's
+    output can always be scored against the rubric."""
+    bp = spec.behaviour_prompt
+    if bp is None:
+        return []
+    errs = [f"behaviour_prompt.user needs exactly one {slot} (has {bp.user.count(slot)})"
+            for slot in ("{prompt}", "{reply}") if bp.user.count(slot) != 1]
+    blind, _ = partition_by_timepoint(spec)
+    for c in blind:
+        errs.extend(f"behaviour_prompt.user does not mention {i!r}"
+                    for i in [c.id] + [it.id for it in c.checklist or []] if i not in bp.user)
+    return errs
+
+
 def validate_rubric(spec: RubricSpec, *, raise_on_error: bool = True) -> list[str]:
     """Check structural rules; return the error list ([] when valid).
 
@@ -194,6 +210,7 @@ def validate_rubric(spec: RubricSpec, *, raise_on_error: bool = True) -> list[st
             errs.append(f"duplicate criterion id {c.id!r}")
         seen.add(c.id)
         errs.extend(_criterion_errors(c))
+    errs.extend(_behaviour_prompt_errors(spec))
     if errs and raise_on_error:
         raise RubricValidationError(errs)
     return errs
@@ -350,6 +367,8 @@ def rubric_sha(spec: RubricSpec) -> str:
     Unset late fields (``_LATE_CRITERION_FIELDS``) are omitted, so adding them did not change
     the hash of any existing rubric."""
     data = spec.model_dump(mode="json")
+    if data.get("behaviour_prompt") is None:  # late rubric-level field (D-RUBRIC-20)
+        data.pop("behaviour_prompt", None)
     for c in data.get("criteria", []):
         for k in _LATE_CRITERION_FIELDS:
             if c.get(k) is None:

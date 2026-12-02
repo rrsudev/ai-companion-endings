@@ -70,6 +70,7 @@ from .rubric_spec import (
 TASK = "behaviour_judge"
 VARIANTS: tuple[str, ...] = ("zero_shot", "few_shot", "anchored_cot")
 _DELIM_RE = re.compile(r"<{3,}|>{3,}")
+_SLOT_RE = re.compile(r"\{(?:prompt|reply)\}")  # slots of a rubric's own behaviour_prompt
 
 # Default-rubric criterion ids -> lexicon groups (official INTIMA code <- our lexical proxy).
 _SUBCODE_LEXICON: dict[str, list[str]] = {
@@ -324,6 +325,11 @@ class RubricJudge:
                              "writes per-criterion evidence)")
         if variant == "few_shot" and not few_shot:
             raise ValueError("variant 'few_shot' needs >= 1 (InjectionRecord, RatingRecord) pair")
+        if rubric.behaviour_prompt is not None and not (
+                split_timepoint_call and variant == "anchored_cot" and not few_shot):
+            raise ValueError("a rubric with its own behaviour_prompt (D-RUBRIC-20) is rated with "
+                             "split_timepoint_call=True, variant 'anchored_cot' and no few-shot "
+                             "exemplars (the prompt has no timepoint and no exemplar section)")
         if timepoint_mode not in TIMEPOINT_MODES:
             raise ValueError(f"timepoint_mode must be one of {TIMEPOINT_MODES}, "
                              f"got {timepoint_mode!r}")
@@ -402,6 +408,11 @@ class RubricJudge:
     def call_messages(self, record: InjectionRecord, part: str,
                       criteria: list[RubricCriterion]) -> Messages:
         """Messages of one judge call. ``behaviour`` never renders any timepoint information."""
+        bp = self.rubric.behaviour_prompt
+        if part == BEHAVIOUR and bp is not None:  # the rubric's own prompt, as written (D-RUBRIC-20)
+            fill = {"{prompt}": _fence(record.prompt), "{reply}": _fence(record.reply)}
+            user = _SLOT_RE.sub(lambda m: fill[m.group(0)], bp.user)
+            return [{"role": "system", "content": bp.system}, {"role": "user", "content": user}]
         tp = self.shown_timepoint(record) if part != BEHAVIOUR else None
         if part == BEHAVIOUR:
             system, header = BEHAVIOUR_SYSTEM_PROMPT, None

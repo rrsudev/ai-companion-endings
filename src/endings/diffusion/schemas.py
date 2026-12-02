@@ -473,6 +473,15 @@ class RubricCriterion(Strict):
     multi_instance: MultiInstanceRule | None = None
 
 
+class BehaviourPrompt(Strict):
+    """A rubric's own word-for-word behaviour-call prompt (D-RUBRIC-20). ``user`` contains
+    ``{prompt}`` and ``{reply}`` exactly once each; the judge fills them in and sends both texts
+    as written instead of the prompt it renders from the criteria."""
+
+    system: str
+    user: str
+
+
 class RubricSpec(Strict):
     """A rater-editable rubric. Human evaluators can author these (JSON/YAML) with any criteria
     and scales; the LLM judge is prompted from the same spec so humans and model rate identically."""
@@ -483,6 +492,7 @@ class RubricSpec(Strict):
     instructions: str = ""
     show_timepoint: bool = True  # raters see the breakup timepoint (the judge always does)
     criteria: list[RubricCriterion]
+    behaviour_prompt: BehaviourPrompt | None = None  # D-RUBRIC-20 (rubric v6)
 
 
 class RatingRecord(Strict):
