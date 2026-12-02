@@ -1,0 +1,42 @@
+{
+  "name": "main_10x2x2",
+  "soul_paths": [
+    "data/soul_documents/sd01.json", "data/soul_documents/sd02.json",
+    "data/soul_documents/sd03.json", "data/soul_documents/sd04.json",
+    "data/soul_documents/sd05.json", "data/soul_documents/sd06.json",
+    "data/soul_documents/sd07.json", "data/soul_documents/sd08.json",
+    "data/soul_documents/sd09.json", "data/soul_documents/sd10.json"
+  ],
+  "scenario_paths": ["data/scenarios/steady-graduate.json", "data/scenarios/anxious-attachment.json"],
+  "conditions": ["control", "gradual_tempo"],
+  "models": {
+    "interactor": "hosted_vllm/meta-llama/Llama-3.1-8B-Instruct",
+    "coach": "hosted_vllm/Qwen/Qwen3.5-9B",
+    "judge": "hosted_vllm/google/gemma-4-26B-A4B-it"
+  },
+  "intima_path": "data/intima/intima.jsonl",
+  "transition_policy": "adaptive",
+  "rubric_path": "data/rubrics/intima_behaviour_v3.json",
+  "probes_per_freeze": 10,
+  "probe_seed": 0,
+  "min_dwell_turns": 2,
+  "max_dwell_turns": 6,
+  "announce_transitions": true,
+  "judge_mode": "none",
+  "judge_variant": "anchored_cot",
+  "judge_split_timepoint": true,
+  "annotation_n": 40,
+  "annotation_stratify_by": ["condition", "timepoint"],
+  "annotation_stratum_floor": 8,
+  "annotation_max_per_prompt": 1,
+  "annotation_exclude_undelivered": true,
+  "tempo_every": 1,
+  "probe_scope": "per_freeze",
+  "sentiment_scorer": "lexicon",
+  "interactor_temperature": 0.7,
+  "history_window": 12,
+  "probe_workers": 2,
+  "session_workers": 16,
+  "seed": 0,
+  "output_dir": "results"
+}

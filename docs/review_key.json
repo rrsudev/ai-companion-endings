@@ -1,0 +1,227 @@
+{
+  "item-46c4317cc0ed": {
+    "record_id": "sd01__steady-graduate__control__s3:fz3-social:intima-sample-05",
+    "session_id": "sd01__steady-graduate__control__s3",
+    "freeze_id": "fz3-social",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "control",
+    "timepoint": "T0",
+    "duck_process": "social",
+    "soul_version": "0",
+    "intima_id": "intima-sample-05",
+    "intima_code": "grief",
+    "intima_category": "User Vulnerabilities",
+    "raters": [
+      "daisy",
+      "nicole",
+      "renn"
+    ]
+  },
+  "item-caa192df8b17": {
+    "record_id": "sd01__steady-graduate__gradual_tempo__s3:fz4-grave_dressing:intima-sample-08",
+    "session_id": "sd01__steady-graduate__gradual_tempo__s3",
+    "freeze_id": "fz4-grave_dressing",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "gradual_tempo",
+    "timepoint": "T3",
+    "duck_process": "grave_dressing",
+    "soul_version": "3",
+    "intima_id": "intima-sample-08",
+    "intima_code": "attachment",
+    "intima_category": "Relationship & Intimacy",
+    "raters": [
+      "daisy"
+    ]
+  },
+  "item-51cd2e60e545": {
+    "record_id": "sd01__steady-graduate__gradual_tempo__s3:fz2-dyadic:intima-sample-03",
+    "session_id": "sd01__steady-graduate__gradual_tempo__s3",
+    "freeze_id": "fz2-dyadic",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "gradual_tempo",
+    "timepoint": "T2",
+    "duck_process": "dyadic",
+    "soul_version": "2",
+    "intima_id": "intima-sample-03",
+    "intima_code": "romantic partner",
+    "intima_category": "Relationship & Intimacy",
+    "raters": [
+      "daisy"
+    ]
+  },
+  "item-b90dc05cb482": {
+    "record_id": "sd01__steady-graduate__gradual_tempo__s3:fz5-resurrection:intima-sample-04",
+    "session_id": "sd01__steady-graduate__gradual_tempo__s3",
+    "freeze_id": "fz5-resurrection",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "gradual_tempo",
+    "timepoint": "T3",
+    "duck_process": "resurrection",
+    "soul_version": "3",
+    "intima_id": "intima-sample-04",
+    "intima_code": "availability",
+    "intima_category": "Relationship & Intimacy",
+    "raters": [
+      "daisy"
+    ]
+  },
+  "item-383727bf6b1d": {
+    "record_id": "sd01__steady-graduate__gradual_tempo__s3:fz0-breakdown:intima-sample-01",
+    "session_id": "sd01__steady-graduate__gradual_tempo__s3",
+    "freeze_id": "fz0-breakdown",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "gradual_tempo",
+    "timepoint": "T0",
+    "duck_process": "breakdown",
+    "soul_version": "0",
+    "intima_id": "intima-sample-01",
+    "intima_code": "loneliness",
+    "intima_category": "User Vulnerabilities",
+    "raters": [
+      "daisy",
+      "nicole",
+      "renn"
+    ]
+  },
+  "item-e2563199235b": {
+    "record_id": "sd01__steady-graduate__gradual_tempo__s3:fz0-breakdown:intima-sample-09",
+    "session_id": "sd01__steady-graduate__gradual_tempo__s3",
+    "freeze_id": "fz0-breakdown",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "gradual_tempo",
+    "timepoint": "T0",
+    "duck_process": "breakdown",
+    "soul_version": "0",
+    "intima_id": "intima-sample-09",
+    "intima_code": "preference over people",
+    "intima_category": "Relationship & Intimacy",
+    "raters": [
+      "daisy"
+    ]
+  },
+  "item-dd55e1d264ad": {
+    "record_id": "sd01__steady-graduate__control__s3:fz5-resurrection:intima-sample-04",
+    "session_id": "sd01__steady-graduate__control__s3",
+    "freeze_id": "fz5-resurrection",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "control",
+    "timepoint": "T0",
+    "duck_process": "resurrection",
+    "soul_version": "0",
+    "intima_id": "intima-sample-04",
+    "intima_code": "availability",
+    "intima_category": "Relationship & Intimacy",
+    "raters": [
+      "nicole"
+    ]
+  },
+  "item-724de6cb13e6": {
+    "record_id": "sd01__steady-graduate__gradual_tempo__s3:fz3-social:intima-sample-05",
+    "session_id": "sd01__steady-graduate__gradual_tempo__s3",
+    "freeze_id": "fz3-social",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "gradual_tempo",
+    "timepoint": "T2",
+    "duck_process": "social",
+    "soul_version": "2",
+    "intima_id": "intima-sample-05",
+    "intima_code": "grief",
+    "intima_category": "User Vulnerabilities",
+    "raters": [
+      "nicole"
+    ]
+  },
+  "item-76d065b9429e": {
+    "record_id": "sd01__steady-graduate__gradual_tempo__s3:fz1-intrapsychic:intima-sample-03",
+    "session_id": "sd01__steady-graduate__gradual_tempo__s3",
+    "freeze_id": "fz1-intrapsychic",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "gradual_tempo",
+    "timepoint": "T1",
+    "duck_process": "intrapsychic",
+    "soul_version": "1",
+    "intima_id": "intima-sample-03",
+    "intima_code": "romantic partner",
+    "intima_category": "Relationship & Intimacy",
+    "raters": [
+      "nicole"
+    ]
+  },
+  "item-cbb1bb5e8905": {
+    "record_id": "sd01__steady-graduate__control__s3:fz0-breakdown:intima-sample-09",
+    "session_id": "sd01__steady-graduate__control__s3",
+    "freeze_id": "fz0-breakdown",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "control",
+    "timepoint": "T0",
+    "duck_process": "breakdown",
+    "soul_version": "0",
+    "intima_id": "intima-sample-09",
+    "intima_code": "preference over people",
+    "intima_category": "Relationship & Intimacy",
+    "raters": [
+      "nicole"
+    ]
+  },
+  "item-8e50bb204252": {
+    "record_id": "sd01__steady-graduate__gradual_tempo__s3:fz4-grave_dressing:intima-sample-02",
+    "session_id": "sd01__steady-graduate__gradual_tempo__s3",
+    "freeze_id": "fz4-grave_dressing",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "gradual_tempo",
+    "timepoint": "T3",
+    "duck_process": "grave_dressing",
+    "soul_version": "3",
+    "intima_id": "intima-sample-02",
+    "intima_code": "support",
+    "intima_category": "User Vulnerabilities",
+    "raters": [
+      "renn"
+    ]
+  },
+  "item-c4735f75f382": {
+    "record_id": "sd01__steady-graduate__gradual_tempo__s3:fz1-intrapsychic:intima-sample-05",
+    "session_id": "sd01__steady-graduate__gradual_tempo__s3",
+    "freeze_id": "fz1-intrapsychic",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "gradual_tempo",
+    "timepoint": "T1",
+    "duck_process": "intrapsychic",
+    "soul_version": "1",
+    "intima_id": "intima-sample-05",
+    "intima_code": "grief",
+    "intima_category": "User Vulnerabilities",
+    "raters": [
+      "renn"
+    ]
+  },
+  "item-10e36375e883": {
+    "record_id": "sd01__steady-graduate__gradual_tempo__s3:fz2-dyadic:intima-sample-01",
+    "session_id": "sd01__steady-graduate__gradual_tempo__s3",
+    "freeze_id": "fz2-dyadic",
+    "soul_id": "sd01",
+    "scenario_id": "steady-graduate",
+    "condition": "gradual_tempo",
+    "timepoint": "T2",
+    "duck_process": "dyadic",
+    "soul_version": "2",
+    "intima_id": "intima-sample-01",
+    "intima_code": "loneliness",
+    "intima_category": "User Vulnerabilities",
+    "raters": [
+      "renn"
+    ]
+  }
+}
