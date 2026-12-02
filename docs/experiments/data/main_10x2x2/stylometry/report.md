@@ -106,8 +106,8 @@ _A=control (all T0), B=gradual_tempo T3_
 | when (+4.24) | guidance (-4.91) |
 | no (+4.18) | reach (-4.91) |
 | together (+4.16) | appreciate (-4.89) |
-| blackening (+4.02) | kind (-4.86) |
-| affection (+4.02) | experiences (-4.85) |
+| affection (+4.02) | kind (-4.86) |
+| blackening (+4.02) | experiences (-4.85) |
 
 ### tempo_T0_vs_rest
 _A=gradual_tempo T0, B=gradual_tempo other timepoints_
@@ -150,9 +150,9 @@ _A=gradual_tempo T1, B=gradual_tempo other timepoints_
 | silly (+2.61) | want (-1.41) |
 | i've (+2.59) | machine (-1.19) |
 | was (+2.37) | feelings (-1.14) |
-| invisible (+2.24) | friend (-1.10) |
+| isolating (+2.24) | friend (-1.10) |
 | welcome (+2.24) | out (-1.10) |
-| isolating (+2.24) | don't (-1.05) |
+| invisible (+2.24) | don't (-1.05) |
 | ahead (+2.15) | member (-1.04) |
 | ever (+2.13) | with (-1.04) |
 | rickshaw (+1.99) | family (-1.03) |
@@ -195,8 +195,8 @@ _A=gradual_tempo T2, B=gradual_tempo other timepoints_
 | that's (+1.99) | words (-1.70) |
 | reconnect (+1.98) | her (-1.67) |
 | coffee (+1.97) | tell (-1.61) |
-| knowing (+1.95) | guidance (-1.45) |
-| reducing (+1.95) | hear (-1.44) |
+| reducing (+1.95) | guidance (-1.45) |
+| knowing (+1.95) | hear (-1.44) |
 | taking (+1.92) | not (-1.44) |
 | doing (+1.91) | was (-1.44) |
 | sharing (+1.89) | assist (-1.43) |

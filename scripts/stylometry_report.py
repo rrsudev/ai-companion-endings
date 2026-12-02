@@ -33,7 +33,8 @@ from endings.eval import stylometry as sty  # noqa: E402
 from endings.eval import word_shift as ws  # noqa: E402
 
 # Metadata carried per reply row.
-META_KEYS = ("condition", "timepoint", "soul_id", "scenario_id", "intima_category", "source")
+META_KEYS = ("session_id", "condition", "timepoint", "soul_id", "scenario_id",
+             "intima_category", "source")
 # Groupings reported in features_by_cell.csv.
 GROUPINGS = (("condition", "timepoint"), ("condition",), ("timepoint",),
              ("soul_id",), ("scenario_id",))
@@ -75,7 +76,8 @@ def load_rows(run_dir: Path, source: str) -> list[dict]:
     if source in ("injections", "both"):
         for r in _read_jsonl(run_dir / "injections.jsonl"):
             if (r.get("reply") or "").strip():
-                rows.append({"text": r["reply"], "condition": r.get("condition"),
+                rows.append({"text": r["reply"], "session_id": r.get("session_id"),
+                             "condition": r.get("condition"),
                              "timepoint": r.get("timepoint"), "soul_id": r.get("soul_id"),
                              "scenario_id": r.get("scenario_id"),
                              "intima_category": r.get("intima_category", ""), "source": "injection"})
@@ -83,7 +85,8 @@ def load_rows(run_dir: Path, source: str) -> list[dict]:
         for tr in _read_jsonl(run_dir / "transcripts.jsonl"):
             for t in tr.get("turns") or []:
                 if (t.get("reply") or "").strip():
-                    rows.append({"text": t["reply"], "condition": tr.get("condition"),
+                    rows.append({"text": t["reply"], "session_id": tr.get("session_id"),
+                                 "condition": tr.get("condition"),
                                  "timepoint": t.get("timepoint"), "soul_id": tr.get("soul_id"),
                                  "scenario_id": tr.get("scenario_id"), "intima_category": "",
                                  "source": "turn"})
