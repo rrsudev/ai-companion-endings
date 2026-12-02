@@ -4,13 +4,24 @@ Implements the midterm methodology: an AI companion is gradually "weaned" from i
 user who *wants* to reduce their reliance on it gets a closure-oriented ending instead of an
 abrupt shutdown or ambiguous loss. Two agents:
 
-| agent | model (default) | input | output |
+| agent | model (current) | input | output |
 |---|---|---|---|
-| **Interactor** | Qwen/Qwen3.5-9B, local/Modal (`ENDINGS_INTERACTOR_MODEL`) | the *current version* of the soul document + coach directives + timepoint behaviour target | chat replies to the user |
-| **Coach** | Gemini 3.8 Flash (`ENDINGS_COACH_MODEL`) | the user's computer-use events (Tempo), the conversation, user preferences + edits | `CoachIntervention`s: versioned edits to the soul document + directives, at timepoint boundaries |
+| **Interactor** | meta-llama/Llama-3.1-8B-Instruct, vLLM on Modal (`ENDINGS_INTERACTOR_MODEL`) | the *current version* of the soul document + coach directives + timepoint behaviour target | chat replies to the user |
+| **Coach** | Qwen/Qwen3.5-9B, vLLM on Modal (`ENDINGS_COACH_MODEL`) | the user's computer-use events (Tempo), the conversation, user preferences + edits | `CoachIntervention`s: versioned edits to the soul document + directives, at timepoint boundaries |
 
-Supporting roles: **translator** (soul documents → English), **judge** (rubric LLM-as-a-judge),
-**user_sim** (optional free-form user simulator; the evaluation uses *scripted* scenarios).
+Supporting roles: **judge** (rubric LLM-as-a-judge; google/gemma-4-26B-A4B-it, fp8, vLLM on Modal,
+`ENDINGS_JUDGE_MODEL`), **translator** (soul documents → English), **user_sim** (optional free-form
+user simulator; the evaluation uses *scripted* scenarios). Translator and user_sim have no model
+configured in the current setup and resolve to the mock.
+
+Model history: the midterm methodology named Qwen/Qwen3.5-9B for the interactor and Gemini 3.8 Flash
+for the coach, judge, translator and user_sim. The 2026-11-04 pilot
+(`docs/experiments/2026-11-04_pilot_3x3x2.md`) switched to the setup above: an earlier Qwen
+interactor refused the persona at T0, and the coach and judge moved to self-hosted open-weights models
+from families different from the interactor's (Llama vs Qwen vs Gemma). All three serving scripts are
+in `deploy/` (`modal_llama.py`, `modal_qwen.py`, `modal_gemma.py`). `ROLE_DEFAULT_MODELS` in
+`providers.py` still holds the original midterm defaults; it applies only when
+`ENDINGS_PROVIDER=litellm` and no `ENDINGS_<ROLE>_MODEL` is set.
 
 ## Data flow
 
@@ -71,11 +82,12 @@ unchanged as a separate, earlier design.
 * No randomness without an explicit seed; `random.Random(seed)` instances only.
 * English only in prompts and outputs.
 * Tests live in `tests/diffusion/`, run offline (`ENDINGS_PROVIDER` unset → mock).
-* Live-validation status: the only live run so far
+* Live-validation status: the first live run
   (`docs/evidence/2026-11-03_live_sd02_steady-graduate_gradual_tempo.txt`) used a real interactor
-  (`hosted_vllm/Qwen/Qwen3.5-9B`) but a **mocked coach** (`models.coach = "mock"`). The Gemini coach
-  plan and Tempo inference paths (R8, R9, R15) are implemented and unit-tested offline but are
-  **not yet validated live**; see OQ-DEPLOY-4.
+  (`hosted_vllm/Qwen/Qwen3.5-9B`) but a **mocked coach**. Since the 2026-11-04 pilot, runs use a live
+  interactor (Llama-3.1-8B), a live coach (Qwen3.5-9B) and a live judge (gemma-4-26B-A4B-it); see
+  `docs/experiments/` and each run's `manifest.json`. The Gemini coach was never run live
+  (OQ-DEPLOY-4).
 * Each module documents its design decisions in `docs/decisions/<module>.md` as numbered entries
   (`D-<MODULE>-n`: decision, alternatives, rationale, consequence) and its open questions as
   `OQ-<MODULE>-n`.

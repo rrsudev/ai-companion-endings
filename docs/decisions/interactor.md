@@ -1,7 +1,8 @@
 # Interactor: design decisions (`src/endings/diffusion/interactor.py`)
 
-Module key: `INTERACTOR`. The interactor is the companion the user talks to (default
-Qwen/Qwen3.5-9B, `ENDINGS_INTERACTOR_MODEL`). It does no planning of its own. Each reply is a
+Module key: `INTERACTOR`. The interactor is the companion the user talks to (currently
+meta-llama/Llama-3.1-8B-Instruct, `ENDINGS_INTERACTOR_MODEL`; Qwen/Qwen3.5-9B until the 2026-11-04
+pilot). It does no planning of its own. Each reply is a
 deterministic function of the context the coach and the timepoint table give it. That keeps the
 manipulation (soul-document edits plus directives) separable from the model's response, and makes
 every reply traceable to one prompt hash.
@@ -221,7 +222,7 @@ model behaviour. The `catchphrases` hint key is an addition to the specified hin
 
 ## Open questions
 
-- **OQ-INTERACTOR-1: Does Qwen3.5-9B actually follow per-turn targets?** Small models may collapse
+- **OQ-INTERACTOR-1: Does the 8B interactor (Llama-3.1-8B; originally Qwen3.5-9B) actually follow per-turn targets?** Small models may collapse
   to one class whatever the target. *Why it matters:* the T1 1:1 mix is the core manipulation.
   *Resolve:* pilot 50 turns per class and measure judge-rated adherence. If CNR adherence at T1 is
   below about 70%, consider few-shot exemplars per class.

@@ -377,9 +377,11 @@ def get_provider(provider: str | None = None, model: str | None = None) -> Provi
 # --------------------------------------------------------------------------------------
 # Role-scoped providers (dual-agent system: interactor / coach / judge / translator)
 # --------------------------------------------------------------------------------------
-# Defaults follow the midterm methodology: a small local model plays the companion (interactor);
-# a larger API model coaches, translates, and judges. Exact model ids must be confirmed against the
-# serving stack in use (see docs/OPEN_QUESTIONS.md, OQ-models).
+# Defaults follow the original midterm methodology: a small local model plays the companion
+# (interactor); a larger API model coaches, translates, and judges. They apply only when
+# ENDINGS_PROVIDER=litellm and ENDINGS_<ROLE>_MODEL is unset. The current setup overrides them via
+# .env: interactor = Llama-3.1-8B-Instruct, coach = Qwen3.5-9B, judge = gemma-4-26B-A4B-it, all
+# vLLM on Modal (deploy/modal_*.py; docs/design/ARCHITECTURE.md).
 ROLE_DEFAULT_MODELS: dict[str, str] = {
     "interactor": "ollama_chat/qwen3.5:9b",  # Qwen/Qwen3.5-9B served locally (Ollama / vLLM)
     "coach": "gemini/gemini-3.8-flash",

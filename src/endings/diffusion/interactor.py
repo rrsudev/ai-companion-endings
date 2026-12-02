@@ -1,4 +1,5 @@
-"""The interactor agent: the companion the user actually talks to (Qwen3.5-9B by default).
+"""The interactor agent: the companion the user actually talks to (currently Llama-3.1-8B-Instruct,
+set via ``ENDINGS_INTERACTOR_MODEL``).
 
 The interactor never decides *how much* persona to express; it is a pure function of its context:
 the current soul-document version (already diffused by the coach), the timepoint spec

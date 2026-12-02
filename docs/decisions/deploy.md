@@ -1,7 +1,15 @@
-# Decisions: serving the interactor (Qwen/Qwen3.5-9B on Modal)
+# Decisions: serving the models on Modal (vLLM)
 
 Implementation: [`deploy/modal_qwen.py`](../../deploy/modal_qwen.py); smoke test:
 [`scripts/smoke_interactor.py`](../../scripts/smoke_interactor.py).
+
+> **Current setup (since the 2026-11-04 pilot).** Three vLLM endpoints on Modal, one per role:
+> interactor = meta-llama/Llama-3.1-8B-Instruct ([`deploy/modal_llama.py`](../../deploy/modal_llama.py)),
+> coach = Qwen/Qwen3.5-9B ([`deploy/modal_qwen.py`](../../deploy/modal_qwen.py)),
+> judge = google/gemma-4-26B-A4B-it, fp8 ([`deploy/modal_gemma.py`](../../deploy/modal_gemma.py)).
+> The entries below were written when Qwen3.5-9B was the interactor. The serving choices still
+> apply to the Qwen endpoint, which now serves the coach; the Llama and Gemma scripts follow the same
+> layout and list their differences in their docstrings.
 
 **D-DEPLOY-1: Serve the interactor with vLLM's OpenAI-compatible server on Modal.**
 *Decision.* One L40S container running `vllm serve`, exposed as a Modal web endpoint, scaling to
@@ -201,7 +209,8 @@ tuned on the five shipped soul documents. Before data collection, a human should
 every item for each new soul document. Alternatively, the tags could be stored at ingest and
 reviewed there.
 
-**OQ-DEPLOY-4: Live validation of the Gemini coach.** The 2026-11-03 live run mocked the coach
+**OQ-DEPLOY-4: Live validation of the Gemini coach.** *Superseded 2026-11-04: the coach is now
+Qwen/Qwen3.5-9B and has run live in the pilots; the Gemini coach was never validated.* The 2026-11-03 live run mocked the coach
 (`models.coach = "mock"`; rationales read "mock coach plan for T…"), so R8/R9/R15 are implemented but
 not validated live. To close: `diffusion run` with `data/soul_documents/sd02.json`,
 `data/scenarios/steady-graduate.json`, condition `gradual_tempo`,

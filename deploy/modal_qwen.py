@@ -1,4 +1,7 @@
-"""Serve the interactor model (Qwen/Qwen3.5-9B) on Modal behind vLLM's OpenAI-compatible API.
+"""Serve Qwen/Qwen3.5-9B on Modal behind vLLM's OpenAI-compatible API.
+
+This endpoint now serves the **coach** (since the 2026-11-04 pilot). It was written for the
+interactor role, which is now Llama-3.1-8B (``modal_llama.py``); the serving choices are unchanged.
 
     modal deploy deploy/modal_qwen.py          # persistent endpoint (scales to zero when idle)
     modal serve  deploy/modal_qwen.py          # ephemeral dev endpoint (hot-reload)
@@ -7,9 +10,9 @@ The endpoint URL is printed on deploy (…modal.run); the OpenAI base is that UR
 harness at it in ``.env``:
 
     ENDINGS_PROVIDER=litellm
-    ENDINGS_INTERACTOR_MODEL=hosted_vllm/Qwen/Qwen3.5-9B
-    ENDINGS_INTERACTOR_API_BASE=https://<workspace>--endings-qwen35-9b-serve.modal.run/v1
-    ENDINGS_INTERACTOR_API_KEY=<same value as the Modal secret below>
+    ENDINGS_COACH_MODEL=hosted_vllm/Qwen/Qwen3.5-9B
+    ENDINGS_COACH_API_BASE=https://<workspace>--endings-qwen35-9b-serve.<region>.modal.run/v1
+    ENDINGS_COACH_API_KEY=<same value as the Modal secret below>
 
 Auth: the server requires a bearer key read from the Modal Secret ``endings-vllm-api-key``
 (key ``VLLM_API_KEY``); create it with ``modal secret create endings-vllm-api-key VLLM_API_KEY=...``.
@@ -17,7 +20,7 @@ Auth: the server requires a bearer key read from the Modal Secret ``endings-vllm
 Serving choices (see docs/decisions/deploy.md):
   * Model weights pinned to an exact Hugging Face revision for reproducibility.
   * vLLM pinned to an exact release (Qwen3.5 support landed after the model's March 2026 release).
-  * ``--language-model-only``: the interactor is text-only; skipping the vision tower saves memory.
+  * ``--language-model-only``: the role is text-only; skipping the vision tower saves memory.
   * No ``--reasoning-parser``: the ``<think>…</think>`` trace stays inline in ``content`` so the
     harness's ``providers.split_reasoning`` captures it for qualitative analysis (slides, Q2)
     regardless of client library.

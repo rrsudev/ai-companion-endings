@@ -497,7 +497,7 @@ class RubricSpec(Strict):
 
 class RatingRecord(Strict):
     item_id: str  # InjectionRecord.id
-    rater_id: str  # "human:alice", "llm:gemini-3.8-flash:v2", "heuristic"
+    rater_id: str  # "human:alice", "llm:hosted_vllm/google/gemma-4-26B-A4B-it:anchored_cot", "heuristic"
     rater_type: Literal["human", "llm", "heuristic"]
     rubric_id: str
     rubric_version: str

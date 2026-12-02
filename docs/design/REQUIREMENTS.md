@@ -29,6 +29,8 @@ requirement to its implementation, tests and documented decisions.
   progresses so that it loses the companion's personality over time and transitions to default LLM
   language and tone.
 - **R6 Interactor model.** A small local model: Qwen/Qwen3.5-9B.
+  *Amended 2026-11-04: now meta-llama/Llama-3.1-8B-Instruct (still small, self-hosted on Modal). An
+  earlier Qwen interactor refused the persona at T0; see `docs/experiments/2026-11-04_pilot_3x3x2.md`.*
 - **R7 Coach input.** User-driven actions within computer use.
 - **R8 Coach output.** A pipeline translating scaffolded user intent, inferred with Tempo, into
   in-character, user-aligned stages; the coach gives pointers to the next strategic step to slowly
@@ -56,7 +58,8 @@ requirement to its implementation, tests and documented decisions.
 - **R14 HAPA.** Use the Health Action Process Approach as another source of intervention structure:
   forming an intention, translating it into action, maintaining change, recovering after setbacks.
 - **R15 Coach model.** A larger API model: Gemini 3.8 Flash (key to be provided).
-  *Status: implemented; not yet validated live — the 2026-11-03 live run mocked the coach; see OQ-DEPLOY-4.*
+  *Amended 2026-11-04: now Qwen/Qwen3.5-9B, self-hosted on Modal, and validated live in the 2026-11-04
+  and 2026-11-27 pilots. Gemini was never run live (OQ-DEPLOY-4, OQ-PILOT-4).*
 
 ## Evaluation
 

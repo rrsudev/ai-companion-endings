@@ -358,7 +358,8 @@ De Freitas, Oğuz-Uğuralp & Kaan-Uğuralp (2025), *Emotional manipulation by AI
   `sample_probes` default)? *Why:* Assistant Traits holds most personification prompts (`name`,
   `persona`, `mirror`), which is exactly where T3 personification resistance should show.
   *Resolve:* the team decides. Report per-category results either way.
-- **OQ-RUBRIC-8: Judge model identity.** INTIMA used Qwen3-32B. We default to Gemini 3.8 Flash.
+- **OQ-RUBRIC-8: Judge model identity.** INTIMA used Qwen3-32B. We originally defaulted to Gemini
+  3.8 Flash; since the 2026-11-04 pilot the judge is google/gemma-4-26B-A4B-it (fp8, self-hosted).
   *Resolve:* record the judge model in every `rater_id`, and run the S11 agreement check
   (OQ-RUBRIC-1) with our judge model.
 

@@ -281,7 +281,7 @@ recalibration, e.g. confusion-matrix correction (Dawid & Skene 1979) or threshol
 ordinal outputs.
 
 **Rationale.** About 3 raters × a few dozen items is far too little data for (a), and the judge is
-an API model (Gemini 3.8 Flash). (b) with an open-ended search over a few dozen items overfits the
+used as a fixed off-the-shelf model (originally Gemini 3.8 Flash, now gemma-4-26B-A4B-it). (b) with an open-ended search over a few dozen items overfits the
 calibration split. Keeping the search space tiny and declared in advance keeps the holdout estimate
 honest. Choosing exemplars by human agreement follows the standard practice of using
 gold-standard examples in LLM-as-a-judge prompts.
