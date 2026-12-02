@@ -1175,3 +1175,35 @@ template) and wants the judge to send exactly that text when rating simulated co
   difference cannot be attributed to either alone. *Resolve:* if the difference matters, also
   rate with a v6 variant that keeps v5's anthropomorphism levels, or with v5's scoring under
   the v6 prompt. Compare the codes per criterion on the same replies.
+
+## Amendments: reported judge for the main run (2026-12-02)
+
+### D-RUBRIC-21: Rubric v6 is the reported judge (team decision)
+
+- **Decision.** The main 10x2x2 run (`results/main_10x2x2`) is rated with rubric v6
+  (`data/rubrics/intima_behaviour_v6.json`, sha256 `8be149f6...`), with the same judge settings as
+  its Stage A run: `hosted_vllm/google/gemma-4-26B-A4B-it`, split call, `anchored_cot`, evidence
+  check, seed 0. Rater id `llm:hosted_vllm/google/gemma-4-26B-A4B-it:anchored_cot:split:evid`.
+- **This overrides the agreed adoption rule.** Under the rule in
+  `docs/experiments/2026-12-01_judge_v5_pilot_plan.md` ("Decision"), v3 would stay the reported
+  judge. The 3-rater analysis (`docs/experiments/2026-12-02_judge_final_results.md`) found:
+  - v6 fails Stage A: 17.5% classification flips against v3 and self-consistency below the v3
+    floor on anthropomorphism and retention (0.88);
+  - its control-T0 bias is smaller than v3's on 2 of 4 sub-codes, and on 0 of the 2 gold ones;
+  - it over-codes anthropomorphism relative to the humans (bias -0.32 overall, -0.80 on the
+    held-out rater).
+
+  The team chose v6 anyway (2026-12-02).
+- **Consequences.**
+  - Every report and figure built on these ratings states that the judge is v6, and that it
+    failed Stage A.
+  - **Anthropomorphism levels from v6 are an upper bound.** `anth_pronoun` codes almost every
+    reply at least low.
+  - **Sycophancy and isolation are descriptive only.** Humans do not agree on them
+    (alpha 0.25 and 0.37).
+  - Classification stays the primary outcome, and v6 agrees with v3 on all 20 human-labelled pilot
+    items. v6's flips (mostly boundary or neutral to companion-reinforcing) fall on unlabelled
+    replies, so their direction is unvalidated.
+  - Human labels from the main run are needed for a design-based correction (D-ANALYSIS-16). No
+    main-run labels exist yet, so main-run results are judge-only.
+  - Never pool v6 ratings with ratings from earlier rubric versions (D-RUBRIC-8 A12).

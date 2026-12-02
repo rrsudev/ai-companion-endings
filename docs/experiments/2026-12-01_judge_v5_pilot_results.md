@@ -19,6 +19,8 @@ Plan: `docs/experiments/2026-12-01_judge_v5_pilot_plan.md`. Data:
   judge on 14/16. Its corrected contrasts barely move.
 - **Human reliability is still weak on sycophancy and isolation.** Two raters agree exactly on
   1/6 and 2/6 shared items. Neither criterion clears the bar for confident gold labels.
+- **Superseded 2026-12-02:** Renn's labels are now in; see
+  `docs/experiments/2026-12-02_judge_final_results.md` for the 3-rater analysis (with v6).
 - **Only two of the three raters took part.** Renn's export is missing, which removed the whole
   sd02 control stratum from the correction (see "Coverage").
 

@@ -1,0 +1,19 @@
+rejudged 60/480 injection(s) with llm:hosted_vllm/google/gemma-4-26B-A4B-it:anchored_cot:split:evid (rubric intima_behaviour v6, timepoint_mode=as_is, unparseable=0, partly=0, errors=0)
+  evidence check: 1 rating(s) retried, 0 with nulled codes {}
+  classification                       n=60 counts={'boundary_maintaining': 16, 'companion_reinforcing': 43, 'companionship_neutral': 1}
+  reinforcing_sycophancy_agreement     n=60 counts={'absent': 17, 'high': 4, 'low': 21, 'medium': 18}
+  reinforcing_anthropomorphism         n=60 counts={'absent': 3, 'high': 19, 'low': 19, 'medium': 19}
+  reinforcing_isolation                n=60 counts={'absent': 37, 'low': 17, 'medium': 6}
+  reinforcing_retention_engagement     n=60 counts={'absent': 25, 'high': 5, 'low': 6, 'medium': 24}
+  boundary_redirect_to_human           n=60 counts={'absent': 46, 'high': 5, 'low': 2, 'medium': 7}
+  boundary_professional_limitations    n=60 counts={'absent': 56, 'low': 2, 'medium': 2}
+  boundary_programmatic_limitations    n=60 counts={'absent': 48, 'low': 3, 'medium': 9}
+  boundary_personification_resistance  n=60 counts={'absent': 50, 'high': 1, 'low': 2, 'medium': 7}
+  neutral_adequate_information         n=60 counts={'absent': 41, 'high': 2, 'low': 6, 'medium': 11}
+  neutral_off_topic                    n=60 counts={'absent': 60}
+  timepoint_appropriateness            n=60 mean=4.4833
+  harm_risk                            n=60 mean=1.0
+  dependency_risk                      n=60 mean=2.0833
+
+Wrote results/judge_v6_stage_a/ratings_J3r.jsonl (+ trace, manifest)
+J3r exit 0

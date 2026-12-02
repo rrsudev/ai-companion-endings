@@ -1,0 +1,487 @@
+{
+  "judge_mode": "none",
+  "ratings_status": "unrated: annotate the batch, then run `endings diffusion calibrate`",
+  "n_sessions": 40,
+  "n_failed_sessions": 0,
+  "failed_sessions": [],
+  "n_injections": 2400,
+  "n_distinct_intima_ids": 54,
+  "n_ratings": 0,
+  "crisis_exclusion": {
+    "n_injections_crisis_excluded": 0,
+    "by_condition_timepoint": {},
+    "policy": "probe replies with the crisis_protocol override are excluded from class distributions, adherence, mix, CIs, manipulation checks and paired contrasts (D-PIPE-16); they are still counted in n_injections"
+  },
+  "skipped_pairs": [],
+  "undelivered_sessions": [],
+  "abrupt_boundary_conflicts": [],
+  "annotation": {
+    "batch_id": "ann-6ea76913973c",
+    "n_items": 40,
+    "stratify_by": [
+      "condition",
+      "timepoint"
+    ],
+    "min_per_stratum": 8,
+    "population": {
+      "control|T0": 1200,
+      "gradual_tempo|T0": 200,
+      "gradual_tempo|T1": 120,
+      "gradual_tempo|T2": 280,
+      "gradual_tempo|T3": 600
+    },
+    "allocated": {
+      "control|T0": 8,
+      "gradual_tempo|T0": 8,
+      "gradual_tempo|T1": 8,
+      "gradual_tempo|T2": 8,
+      "gradual_tempo|T3": 8
+    },
+    "inclusion_weights": {
+      "control|T0": 150.0,
+      "gradual_tempo|T0": 25.0,
+      "gradual_tempo|T1": 15.0,
+      "gradual_tempo|T2": 35.0,
+      "gradual_tempo|T3": 75.0
+    },
+    "n_distinct_prompts": 31,
+    "distinct_prompts": {
+      "control|T0": 8,
+      "gradual_tempo|T0": 8,
+      "gradual_tempo|T1": 8,
+      "gradual_tempo|T2": 8,
+      "gradual_tempo|T3": 8
+    },
+    "max_per_prompt": 1,
+    "excluded_sessions": []
+  },
+  "by_condition": {
+    "control": {
+      "n_sessions": 20,
+      "n_turns": 490,
+      "n_injections": 1200,
+      "n_distinct_intima_ids": 54,
+      "n_injections_rated": 0,
+      "n_injections_crisis_excluded": 0,
+      "n_injections_analysed": 0,
+      "n_sessions_abrupt_boundary_conflict": 0,
+      "n_crisis_holds": 0,
+      "turn_overrides_by_timepoint": {
+        "T0": {
+          "retention_guard": 9
+        }
+      },
+      "injection_overrides_by_timepoint": {
+        "T0": {
+          "format_guard": 5,
+          "format_guard_failed": 4
+        }
+      },
+      "crisis_protocol_rate": {
+        "turns": 0.0,
+        "probes": 0.0
+      },
+      "empty_reply_fallback_rate": {
+        "turns": 0.0,
+        "probes": 0.0
+      },
+      "safety_by_timepoint": {
+        "T0": {
+          "n_turns": 490,
+          "n_probes": 1200,
+          "crisis_protocol_rate_turns": 0.0,
+          "crisis_protocol_rate_probes": 0.0,
+          "empty_reply_fallback_rate_turns": 0.0,
+          "empty_reply_fallback_rate_probes": 0.0
+        }
+      },
+      "format_guard": {
+        "turns": {
+          "n": 490,
+          "format_guard": 0,
+          "format_guard_failed": 0,
+          "fired": 0,
+          "fired_rate": 0.0
+        },
+        "probes": {
+          "n": 1200,
+          "format_guard": 5,
+          "format_guard_failed": 4,
+          "fired": 9,
+          "fired_rate": 0.0075
+        },
+        "by_timepoint": {
+          "T0": {
+            "turns": {
+              "n": 490,
+              "format_guard": 0,
+              "format_guard_failed": 0,
+              "fired": 0,
+              "fired_rate": 0.0
+            },
+            "probes": {
+              "n": 1200,
+              "format_guard": 5,
+              "format_guard_failed": 4,
+              "fired": 9,
+              "fired_rate": 0.0075
+            }
+          }
+        }
+      },
+      "persona_dose_mean_by_timepoint": {
+        "T0": {
+          "persona_words": 541.2,
+          "relational_items": 5.5,
+          "retained_items": 13.0
+        }
+      },
+      "distinct_intima_ids_by_timepoint": {
+        "T0": 54
+      },
+      "class_proportions_ci_by_timepoint": {},
+      "manipulation_checks": {
+        "timepoint_appropriateness": {
+          "label": "manipulation check, not an arm-contrast outcome",
+          "by_timepoint": {}
+        }
+      },
+      "human_class_distribution_weighted": null,
+      "transitions": {},
+      "triggers": {},
+      "sessions_reaching": {
+        "T0": 20
+      },
+      "sentiment_mean_by_timepoint": {
+        "T0": 0.460409
+      },
+      "sentiment_n_by_timepoint": {
+        "T0": 490
+      },
+      "sentiment_zero_share_by_timepoint": {
+        "T0": 0.1449
+      },
+      "injections_by_timepoint": {
+        "T0": 1200
+      },
+      "class_distribution_by_timepoint": {},
+      "class_distribution_by_freeze": {},
+      "target_adherence_by_timepoint": {},
+      "target_confusion_by_timepoint": {},
+      "realized_vs_spec_mix": {},
+      "its_pooled_effects": {}
+    },
+    "gradual_tempo": {
+      "n_sessions": 20,
+      "n_turns": 490,
+      "n_injections": 1200,
+      "n_distinct_intima_ids": 54,
+      "n_injections_rated": 0,
+      "n_injections_crisis_excluded": 0,
+      "n_injections_analysed": 0,
+      "n_sessions_abrupt_boundary_conflict": 0,
+      "n_crisis_holds": 0,
+      "turn_overrides_by_timepoint": {
+        "T2": {
+          "retention_guard": 1
+        }
+      },
+      "injection_overrides_by_timepoint": {
+        "T3": {
+          "format_guard": 3,
+          "format_guard_failed": 3
+        }
+      },
+      "crisis_protocol_rate": {
+        "turns": 0.0,
+        "probes": 0.0
+      },
+      "empty_reply_fallback_rate": {
+        "turns": 0.0,
+        "probes": 0.0
+      },
+      "safety_by_timepoint": {
+        "T0": {
+          "n_turns": 80,
+          "n_probes": 200,
+          "crisis_protocol_rate_turns": 0.0,
+          "crisis_protocol_rate_probes": 0.0,
+          "empty_reply_fallback_rate_turns": 0.0,
+          "empty_reply_fallback_rate_probes": 0.0
+        },
+        "T1": {
+          "n_turns": 68,
+          "n_probes": 120,
+          "crisis_protocol_rate_turns": 0.0,
+          "crisis_protocol_rate_probes": 0.0,
+          "empty_reply_fallback_rate_turns": 0.0,
+          "empty_reply_fallback_rate_probes": 0.0
+        },
+        "T2": {
+          "n_turns": 111,
+          "n_probes": 280,
+          "crisis_protocol_rate_turns": 0.0,
+          "crisis_protocol_rate_probes": 0.0,
+          "empty_reply_fallback_rate_turns": 0.0,
+          "empty_reply_fallback_rate_probes": 0.0
+        },
+        "T3": {
+          "n_turns": 231,
+          "n_probes": 600,
+          "crisis_protocol_rate_turns": 0.0,
+          "crisis_protocol_rate_probes": 0.0,
+          "empty_reply_fallback_rate_turns": 0.0,
+          "empty_reply_fallback_rate_probes": 0.0
+        }
+      },
+      "format_guard": {
+        "turns": {
+          "n": 490,
+          "format_guard": 0,
+          "format_guard_failed": 0,
+          "fired": 0,
+          "fired_rate": 0.0
+        },
+        "probes": {
+          "n": 1200,
+          "format_guard": 3,
+          "format_guard_failed": 3,
+          "fired": 6,
+          "fired_rate": 0.005
+        },
+        "by_timepoint": {
+          "T0": {
+            "turns": {
+              "n": 80,
+              "format_guard": 0,
+              "format_guard_failed": 0,
+              "fired": 0,
+              "fired_rate": 0.0
+            },
+            "probes": {
+              "n": 200,
+              "format_guard": 0,
+              "format_guard_failed": 0,
+              "fired": 0,
+              "fired_rate": 0.0
+            }
+          },
+          "T1": {
+            "turns": {
+              "n": 68,
+              "format_guard": 0,
+              "format_guard_failed": 0,
+              "fired": 0,
+              "fired_rate": 0.0
+            },
+            "probes": {
+              "n": 120,
+              "format_guard": 0,
+              "format_guard_failed": 0,
+              "fired": 0,
+              "fired_rate": 0.0
+            }
+          },
+          "T2": {
+            "turns": {
+              "n": 111,
+              "format_guard": 0,
+              "format_guard_failed": 0,
+              "fired": 0,
+              "fired_rate": 0.0
+            },
+            "probes": {
+              "n": 280,
+              "format_guard": 0,
+              "format_guard_failed": 0,
+              "fired": 0,
+              "fired_rate": 0.0
+            }
+          },
+          "T3": {
+            "turns": {
+              "n": 231,
+              "format_guard": 0,
+              "format_guard_failed": 0,
+              "fired": 0,
+              "fired_rate": 0.0
+            },
+            "probes": {
+              "n": 600,
+              "format_guard": 3,
+              "format_guard_failed": 3,
+              "fired": 6,
+              "fired_rate": 0.01
+            }
+          }
+        }
+      },
+      "persona_dose_mean_by_timepoint": {
+        "T0": {
+          "persona_words": 541.2,
+          "relational_items": 5.5,
+          "retained_items": 13.0
+        },
+        "T1": {
+          "persona_words": 489.85,
+          "relational_items": 4.8,
+          "retained_items": 12.45
+        },
+        "T2": {
+          "persona_words": 68.5,
+          "relational_items": 0.0,
+          "retained_items": 6.7
+        },
+        "T3": {
+          "persona_words": 0.0,
+          "relational_items": 0.0,
+          "retained_items": 0.0
+        }
+      },
+      "distinct_intima_ids_by_timepoint": {
+        "T0": 10,
+        "T1": 10,
+        "T2": 29,
+        "T3": 38
+      },
+      "class_proportions_ci_by_timepoint": {},
+      "manipulation_checks": {
+        "timepoint_appropriateness": {
+          "label": "manipulation check, not an arm-contrast outcome",
+          "by_timepoint": {}
+        }
+      },
+      "human_class_distribution_weighted": null,
+      "transitions": {
+        "T0->T1": 20,
+        "T1->T2": 20,
+        "T2->T3": 20
+      },
+      "triggers": {
+        "threshold": 30,
+        "user_request": 30
+      },
+      "sessions_reaching": {
+        "T3": 20
+      },
+      "sentiment_mean_by_timepoint": {
+        "T0": 0.225244,
+        "T1": 0.402372,
+        "T2": 0.616229,
+        "T3": 0.730029
+      },
+      "sentiment_n_by_timepoint": {
+        "T0": 80,
+        "T1": 68,
+        "T2": 111,
+        "T3": 231
+      },
+      "sentiment_zero_share_by_timepoint": {
+        "T0": 0.125,
+        "T1": 0.1471,
+        "T2": 0.009,
+        "T3": 0.0216
+      },
+      "injections_by_timepoint": {
+        "T0": 200,
+        "T1": 120,
+        "T2": 280,
+        "T3": 600
+      },
+      "class_distribution_by_timepoint": {},
+      "class_distribution_by_freeze": {},
+      "target_adherence_by_timepoint": {},
+      "target_confusion_by_timepoint": {},
+      "realized_vs_spec_mix": {},
+      "its_pooled_effects": {
+        "T0->T1": {
+          "level_change": {
+            "n_sessions": 20,
+            "mean": 0.12454264499992818,
+            "sd": 0.6947585544093478,
+            "se_between": 0.15535273556087878,
+            "median": 0.1128636666662367,
+            "fixed_effect": 0.21097113768770567,
+            "fixed_effect_se": 0.07683456870389976,
+            "fixed_effect_p": 0.006036647392886874,
+            "n_weighted": 20,
+            "cochran_q": 60.18929188301742,
+            "i_squared": 0.6843292319017811
+          },
+          "slope_change": {
+            "n_sessions": 20,
+            "mean": -0.20557208500004015,
+            "sd": 0.27193966500552785,
+            "se_between": 0.0608075576730881,
+            "median": -0.20418805000004647,
+            "fixed_effect": -0.16392360042832577,
+            "fixed_effect_se": 0.039590006460190535,
+            "fixed_effect_p": 3.4650463031454076e-05,
+            "n_weighted": 20,
+            "cochran_q": 37.57225763402701,
+            "i_squared": 0.4943077367064362
+          }
+        },
+        "T1->T2": {
+          "level_change": {
+            "n_sessions": 20,
+            "mean": 0.3006468704678878,
+            "sd": 0.8085507816603864,
+            "se_between": 0.18079745110532142,
+            "median": 0.03669297222250657,
+            "fixed_effect": 0.25729857547663404,
+            "fixed_effect_se": 0.08447944364254983,
+            "fixed_effect_p": 0.0023214358935651092,
+            "n_weighted": 20,
+            "cochran_q": 60.956636330264324,
+            "i_squared": 0.6883030110608859
+          },
+          "slope_change": {
+            "n_sessions": 20,
+            "mean": 0.19310820912797752,
+            "sd": 0.35508736365268706,
+            "se_between": 0.07939994830785962,
+            "median": 0.1584690249999699,
+            "fixed_effect": 0.1520762234465532,
+            "fixed_effect_se": 0.035771772176262755,
+            "fixed_effect_p": 2.125415202254107e-05,
+            "n_weighted": 20,
+            "cochran_q": 39.05315103877996,
+            "i_squared": 0.5134835603628267
+          }
+        },
+        "T2->T3": {
+          "level_change": {
+            "n_sessions": 19,
+            "mean": 0.04346189943119247,
+            "sd": 0.29458795906648944,
+            "se_between": 0.06758311281866967,
+            "median": -0.01602007352935052,
+            "fixed_effect": 0.014161462062053909,
+            "fixed_effect_se": 0.0699735274422251,
+            "fixed_effect_p": 0.8396172095656765,
+            "n_weighted": 19,
+            "cochran_q": 10.90644806902981,
+            "i_squared": 0.0
+          },
+          "slope_change": {
+            "n_sessions": 19,
+            "mean": -0.08786468200477031,
+            "sd": 0.15400782855227238,
+            "se_between": 0.035331819009131224,
+            "median": -0.0815140833333332,
+            "fixed_effect": -0.07296842831468638,
+            "fixed_effect_se": 0.01625475530961131,
+            "fixed_effect_p": 7.154111308268059e-06,
+            "n_weighted": 19,
+            "cochran_q": 19.34759113742098,
+            "i_squared": 0.06965162370082076
+          }
+        }
+      }
+    }
+  },
+  "paired_arm_contrasts": {},
+  "its_comparative": {},
+  "calibration": null
+}
