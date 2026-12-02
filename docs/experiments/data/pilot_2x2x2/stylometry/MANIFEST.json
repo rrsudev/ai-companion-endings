@@ -1,0 +1,59 @@
+{
+  "created_at": "2026-12-02T09:14:02.841594+00:00",
+  "run_dir": "docs/experiments/data/pilot_2x2x2",
+  "source": "injections",
+  "n_replies": 480,
+  "by_condition": {
+    "control": 240,
+    "gradual_tempo": 240
+  },
+  "injections_sha256": "a8b77f9f598ed062da59df9e064dca682e0289ceea2ff936959ae4d84d6784e4",
+  "transcripts_sha256": "f637f19b3827de02ac3c6bf578b31815c25c4e3aa69d6a47734b2ee1ddf28bd5",
+  "min_count": 5,
+  "top": 25,
+  "feature_keys": [
+    "n_tokens",
+    "ttr",
+    "mattr",
+    "words_per_sentence",
+    "chars_per_word",
+    "pron_i",
+    "pron_we",
+    "pron_you",
+    "pron_third",
+    "func_word_rate",
+    "question_rate",
+    "exclaim_rate",
+    "hedge_rate",
+    "future_rate",
+    "reg_permanence",
+    "reg_endearment",
+    "reg_reassurance",
+    "valence",
+    "warmth",
+    "machine_like",
+    "endearment_count",
+    "ai_status",
+    "manipulation",
+    "boundary",
+    "reinforcing",
+    "healthy_ending"
+  ],
+  "groupings": [
+    "condition|timepoint",
+    "condition",
+    "timepoint",
+    "soul_id",
+    "scenario_id"
+  ],
+  "contrasts": [
+    "control_vs_tempo",
+    "tempo_T0_vs_T3",
+    "controlT0_vs_tempoT3",
+    "tempo_T0_vs_rest",
+    "tempo_T1_vs_rest",
+    "tempo_T2_vs_rest",
+    "tempo_T3_vs_rest"
+  ],
+  "tokenizer": "[a-z]+(?:'[a-z]+)*"
+}
