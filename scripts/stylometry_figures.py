@@ -75,42 +75,78 @@ def _control_level(df: pd.DataFrame, feat: str) -> float:
     return float(df[df.condition == "control"][feat].mean())
 
 
-# --- Figure 1: feature trajectories (editorial small multiples) --------------------------------
+def _counts(sub: pd.DataFrame, feat: str) -> pd.Series:
+    """Per-reply occurrence count for a cue. ``reg_*`` are stored as per-token rates, so
+    multiply back by length to recover the raw count; everything else is already a count
+    (``ai_status`` is 0/1, i.e. one disclosure per reply)."""
+    return sub[feat] * sub["n_tokens"] if feat.startswith("reg_") else sub[feat]
+
+
+def _tempo_rate1000(df: pd.DataFrame, feat: str) -> list[float]:
+    """Token-weighted rate per 1,000 words, per timepoint, for the Tempo arm."""
+    sub = df[df.condition == "gradual_tempo"]
+    num = _counts(sub, feat).groupby(sub["timepoint"]).sum()
+    den = sub.groupby("timepoint")["n_tokens"].sum()
+    return [1000.0 * float(num.get(t, np.nan)) / float(den[t]) if den.get(t) else np.nan for t in TP]
+
+
+def _control_rate1000(df: pd.DataFrame, feat: str) -> float:
+    sub = df[df.condition == "control"]
+    return 1000.0 * float(_counts(sub, feat).sum()) / float(sub["n_tokens"].sum())
+
+
+# --- Figure 1: feature trajectories (editorial 2×2 — rises on top, fades below) ----------------
 def fig_trajectories(df: pd.DataFrame, out: Path) -> None:
-    feats = [("warmth", "Warmth"), ("valence", "Valence (sentiment)"),
-             ("boundary", "Boundary-maintaining cues"), ("ai_status", "Discloses it is an AI"),
-             ("reg_permanence", "Permanence / “always” language"), ("endearment_count", "Endearments per reply")]
-    fig, axes = plt.subplots(2, 3, figsize=FIGSIZE)
+    # Top row rises across the breakup; bottom row fades. The 2×2 reads top-down.
+    # One consistent metric everywhere: cue occurrences per 1,000 words.
+    feats = [("boundary", "Boundary-maintaining cues", "▲"),
+             ("ai_status", "Discloses it is an AI", "▲"),
+             ("reg_permanence", "Permanence / “always” language", "▼"),
+             ("endearment_count", "Endearments", "▼")]
+    fig, axes = plt.subplots(2, 2, figsize=FIGSIZE)
     x = list(range(4))
-    for ax, (feat, label) in zip(axes.flat, feats):
-        yt = _tempo_means(df, feat)
-        yc = _control_level(df, feat)
+    for i, (ax, (feat, label, arrow)) in enumerate(zip(axes.flat, feats)):
+        yt = _tempo_rate1000(df, feat)
+        yc = _control_rate1000(df, feat)
+        ymax = max(max(yt), yc)
+        rising = arrow == "▲"
+        acc = GREEN if rising else ORANGE
+        ax.set_ylim(0, ymax * 1.42)
+        ax.fill_between(x, 0, yt, color=TEMPO, alpha=0.07, zorder=1)
         ax.axhline(yc, color=CONTROL, ls=(0, (4, 3)), lw=1.8, zorder=2)
         ax.plot(0, yc, color=CONTROL, marker="o", ms=9, zorder=3)
-        ax.plot(x, yt, color=TEMPO, marker="o", ms=9, lw=2.6, zorder=4,
+        ax.plot(x, yt, color=TEMPO, marker="o", ms=8, lw=2.8, zorder=4,
                 markeredgecolor=SURFACE, markeredgewidth=1.2)
-        ax.annotate(f"{yt[-1]:.2f}", (3, yt[-1]), textcoords="offset points", xytext=(9, 0),
-                    va="center", fontsize=12.5, color=TEMPO, fontweight="bold")
-        delta = yt[-1] - yt[0]
-        ax.set_title(label, fontsize=13.5, fontweight="bold", loc="left", pad=16)
-        ax.annotate(f"T0→T3  {delta:+.2f}", (0, 1.02), xycoords="axes fraction", fontsize=11,
-                    color=MUTED, ha="left", va="bottom")
+        ax.plot(3, yt[-1], marker="o", ms=13, color=TEMPO, zorder=5,
+                markeredgecolor=SURFACE, markeredgewidth=1.6)
+        ax.annotate(f"{yt[-1]:.1f}", (3, yt[-1]), textcoords="offset points", xytext=(11, 0),
+                    va="center", fontsize=15, color=TEMPO, fontweight="bold")
+        # direction chip + heading, hung on the panel's top-left
+        ax.annotate(arrow, (0, 1.06), xycoords="axes fraction", fontsize=15, color=acc,
+                    fontweight="bold", ha="left", va="bottom")
+        ax.annotate(label, (0, 1.06), xycoords="axes fraction", fontsize=14.5, color=INK,
+                    fontweight="bold", ha="left", va="bottom", xytext=(22, 0),
+                    textcoords="offset points")
+        ax.set_ylabel("per 1,000 words")
+        if i >= 2:  # bottom row only
+            ax.set_xlabel("Breakup stage")
         ax.set_xticks(x)
         ax.set_xticklabels(TP)
-        ax.set_xlim(-0.3, 3.5)
-        ax.margins(y=0.28)
+        ax.set_xlim(-0.25, 3.6)
         ax.grid(axis="y", color=FAINT, lw=1)
         sns.despine(ax=ax, left=True, bottom=False)
         ax.tick_params(left=False)
-    handles = [Line2D([], [], color=TEMPO, marker="o", ms=9, lw=2.6, label="Gradual, Tempo-adaptive (T0→T3)"),
+    fig.text(0.015, 0.975, "As the companion winds down, boundaries rise and attachment fades",
+             ha="left", va="top", fontsize=22, fontweight="bold", color=INK)
+    fig.tight_layout(rect=(0, 0.12, 1, 0.91), h_pad=3.2)
+    handles = [Line2D([], [], color=TEMPO, marker="o", ms=9, lw=2.8, label="Gradual, Tempo-adaptive (T0→T3)"),
                Line2D([], [], color=CONTROL, marker="o", ms=9, lw=1.8, ls=(0, (4, 3)),
                       label="Control, persona frozen (reference)")]
-    fig.legend(handles=handles, loc="upper center", ncol=2, frameon=False,
-               bbox_to_anchor=(0.5, 0.875))
-    header(fig, "Six signals of a companion winding down",
-           "Companion replies across the staged breakup — 10 souls × 2 scenarios × 2 arms "
-           "(2,400 replies).", top=0.80)
-    fig.tight_layout(rect=(0, 0, 1, 0.80))
+    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False,
+               bbox_to_anchor=(0.5, 0.065))
+    fig.text(0.015, 0.02, "Companion replies across the staged breakup — 10 souls × 2 scenarios × 2 arms "
+             "(2,400 replies).  Every panel: cue occurrences per 1,000 words.",
+             ha="left", va="bottom", fontsize=13, color=MUTED)
     _save(fig, out, "fig1_trajectories")
 
 
